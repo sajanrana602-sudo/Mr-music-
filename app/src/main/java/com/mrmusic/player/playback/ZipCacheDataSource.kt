@@ -44,9 +44,15 @@ private class ZipCacheDataSource(
     private val fileSource = FileDataSource()
     private val fallback: DataSource = DefaultDataSource.Factory(context).createDataSource()
 
+    /** Whichever source was opened last; read/close/getUri must follow it, not always the file source. */
+    private var active: DataSource = fileSource
+
     override fun open(dataSpec: DataSpec): Long {
         val uri = dataSpec.uri
-        if (uri.scheme != "mrmusic") return fallback.open(dataSpec)
+        if (uri.scheme != "mrmusic") {
+            active = fallback
+            return fallback.open(dataSpec)
+        }
         val entry = uri.getQueryParameter("entry")?.let { URLDecoder.decode(it, "UTF-8") }
         val id = uri.getQueryParameter("id") ?: "unknown"
         if (entry.isNullOrBlank()) error("Missing ZIP entry for $uri")
@@ -63,14 +69,18 @@ private class ZipCacheDataSource(
         file.setLastModified(System.currentTimeMillis())
         extraction.trimAfterOpen(settings.settings.value.cacheLimitMb * 1024 * 1024L, id)
         val rewritten = dataSpec.buildUpon().setUri(Uri.fromFile(file)).build()
+        active = fileSource
         return fileSource.open(rewritten)
     }
 
-    override fun read(buffer: ByteArray, offset: Int, length: Int): Int = fileSource.read(buffer, offset, length)
+    override fun read(buffer: ByteArray, offset: Int, length: Int): Int = active.read(buffer, offset, length)
 
-    override fun getUri(): Uri? = fileSource.uri ?: Uri.EMPTY
+    override fun getUri(): Uri? = active.uri ?: Uri.EMPTY
 
-    override fun close() = fileSource.close()
+    override fun close() = active.close()
 
-    override fun addTransferListener(transferListener: TransferListener) = fileSource.addTransferListener(transferListener)
+    override fun addTransferListener(transferListener: TransferListener) {
+        fileSource.addTransferListener(transferListener)
+        fallback.addTransferListener(transferListener)
+    }
 }
