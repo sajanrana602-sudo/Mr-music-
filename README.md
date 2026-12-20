@@ -67,7 +67,7 @@ Corrupted / unsupported entries are skipped and reported in the Archive Matrix; 
 ## GitHub Releases OTA updater
 
 - Settings → App Updates → **Check for Updates** queries
-  `https://api.github.com/repos/<owner>/mr-music/releases/latest`.
+  `https://api.github.com/repos/<owner>/Mr-music-/releases/latest`.
 - Set `<owner>` in Settings → App Updates → GitHub owner (no owner is hardcoded).
 - A newer `tag_name`/`versionCode` shows **Update Now** / **Update Later**; dismissal persists per version.
 - **Update Now** downloads the `.apk` asset with progress, verifies a SHA-256 printed in the release notes when
@@ -93,9 +93,9 @@ cd /data/user/0/ai.antigem/files/home/AndroidProjects/mr-music
 git init
 git add .
 git commit -m "Initial Mr Music offline ZIP player"
-gh repo create mr-music --private --source=. --remote=origin --push
+gh repo create Mr-music- --private --source=. --remote=origin --push
 # or, with an existing empty repo:
-git remote add origin https://github.com/<owner>/mr-music.git
+git remote add origin https://github.com/<owner>/Mr-music-.git
 git branch -M main
 git push -u origin main
 ```

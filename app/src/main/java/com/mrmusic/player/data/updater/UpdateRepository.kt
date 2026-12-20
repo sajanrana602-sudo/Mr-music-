@@ -22,6 +22,9 @@ class UpdateRepository(
     private val settings: SettingsRepository,
     private val installedVersion: String
 ) {
+    // GitHub repository name. Change here if the repo is renamed; owner is configurable in Settings.
+    private val repoName = "Mr-music-"
+
     private val client = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
         .callTimeout(60, TimeUnit.SECONDS)
@@ -32,7 +35,7 @@ class UpdateRepository(
         if (owner.isBlank()) {
             return@withContext UpdateInfo(error = "Set the GitHub owner in Settings → App Updates first.")
         }
-        val url = "https://api.github.com/repos/$owner/mr-music/releases/latest"
+        val url = "https://api.github.com/repos/$owner/$repoName/releases/latest"
         val request = Request.Builder()
             .url(url)
             .header("Accept", "application/vnd.github+json")
