@@ -78,9 +78,33 @@ fun NowPlayingScreen(state: UiState, vm: MainViewModel) {
             }
         }
         Spacer(Modifier.height(18.dp))
+        state.artistInfo?.let { info ->
+            AssetBackdrop(Slot.CARD, Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp)) {
+                    Text(
+                        "ABOUT ${info.name.uppercase()}", color = Aurora.Muted, fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold, letterSpacing = 1.sp
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    if (info.bio.isNotBlank()) Text(info.bio.take(320), color = Aurora.Text, fontSize = 12.sp)
+                    if (info.similar.isNotEmpty()) {
+                        Spacer(Modifier.height(8.dp))
+                        Text("Similar: ${info.similar.take(4).joinToString(", ")}", color = Aurora.Purple, fontSize = 11.sp)
+                    }
+                    if (info.listeners.isNotBlank()) {
+                        Text("${info.listeners} listeners · Last.fm", color = Aurora.Muted, fontSize = 10.sp)
+                    }
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+        }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             AssetIcon(Slot.CAST, Modifier.clickable { vm.setScreen(Screen.MATRIX) }.size(24.dp), Aurora.Muted)
             Spacer(Modifier.weight(1f))
+            if (track.source == "ONLINE") {
+                AssetIcon(Slot.ADD, Modifier.clickable { vm.downloadCurrent() }.size(24.dp), Aurora.Cyan)
+                Spacer(Modifier.width(22.dp))
+            }
             AssetIcon(Slot.QUEUE, Modifier.clickable { vm.setScreen(Screen.QUEUE) }.size(24.dp), Aurora.Muted)
         }
         Spacer(Modifier.height(20.dp))

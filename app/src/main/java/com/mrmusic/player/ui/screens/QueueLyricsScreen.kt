@@ -87,7 +87,7 @@ fun QueueLyricsScreen(state: UiState, vm: MainViewModel) {
             Spacer(Modifier.height(8.dp))
         }
         itemsIndexed(queue, key = { _, track -> track.id }) { index, track ->
-            Box(Modifier.enterFromBottom(index)) {
+            Box(Modifier.enterFromBottom(index).animateItem()) {
                 QueueRow(
                     track = track,
                     isCurrent = current?.id == track.id,

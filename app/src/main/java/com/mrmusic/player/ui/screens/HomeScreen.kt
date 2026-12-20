@@ -191,7 +191,7 @@ fun HomeScreen(state: UiState, vm: MainViewModel) {
             Spacer(Modifier.height(6.dp))
         }
         itemsIndexed(filtered, key = { _, track -> track.id }) { index, track ->
-            TrackRow(track, modifier = Modifier.enterFromBottom(index), isCurrent = state.currentTrack?.id == track.id, onPlay = { vm.play(track) })
+            TrackRow(track, modifier = Modifier.enterFromBottom(index).animateItem(), isCurrent = state.currentTrack?.id == track.id, onPlay = { vm.play(track) })
         }
         item { Spacer(Modifier.height(24.dp)) }
     }

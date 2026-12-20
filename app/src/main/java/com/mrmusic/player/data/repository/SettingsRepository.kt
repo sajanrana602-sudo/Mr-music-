@@ -23,7 +23,8 @@ class SettingsRepository(context: Context) {
         visualizer = prefs.getBoolean("visualizer", true),
         lyricsEnabled = prefs.getBoolean("lyricsEnabled", true),
         githubOwner = prefs.getString("githubOwner", "") ?: "",
-        snoozedVersion = prefs.getString("snoozedVersion", "") ?: ""
+        snoozedVersion = prefs.getString("snoozedVersion", "") ?: "",
+        lastFmApiKey = prefs.getString("lastFmApiKey", "") ?: ""
     )
 
     fun update(block: (AppSettings) -> AppSettings) {
@@ -41,6 +42,7 @@ class SettingsRepository(context: Context) {
             putBoolean("lyricsEnabled", next.lyricsEnabled)
             putString("githubOwner", next.githubOwner)
             putString("snoozedVersion", next.snoozedVersion)
+            putString("lastFmApiKey", next.lastFmApiKey)
             apply()
         }
         _settings.value = next

@@ -22,6 +22,9 @@ interface LibraryDao {
     @Query("DELETE FROM tracks WHERE source = 'LOCAL'")
     suspend fun clearLocal()
 
+    @Query("DELETE FROM tracks WHERE source = 'ZIP'")
+    suspend fun clearZip()
+
     @Query("DELETE FROM tracks")
     suspend fun clear()
 }

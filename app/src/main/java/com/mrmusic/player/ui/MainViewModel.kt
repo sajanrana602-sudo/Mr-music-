@@ -119,6 +119,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (track != null && track.id != _state.value.accentTrackId) {
             _state.update { it.copy(accentTrackId = track.id) }
             updateAccent(track)
+            loadArtistInfo(track.displayArtist)
         }
     }
 
@@ -131,22 +132,26 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---------- Playback ----------
 
-    private fun mediaItems(queue: List<Track>): List<MediaItem> = queue.map { track ->
-        val uri = if (track.source == "LOCAL" && !track.localUri.isNullOrBlank()) {
+    private fun mediaItems(queue: List<Track>): List<MediaItem> = queue.map { mediaItemFor(it) }
+
+    private fun mediaItemFor(track: Track, mime: String? = null): MediaItem {
+        val uri = if (!track.localUri.isNullOrBlank()) {
             Uri.parse(track.localUri)
         } else {
             val encoded = URLEncoder.encode(track.entryName, "UTF-8")
             "mrmusic://track/${track.id}".toUri()
                 .buildUpon().appendQueryParameter("entry", encoded).appendQueryParameter("id", track.id).build()
         }
-        MediaItem.Builder()
+        return MediaItem.Builder()
             .setUri(uri)
             .setMediaId(track.id)
+            .apply { if (mime != null) setMimeType(mime) }
             .setMediaMetadata(
                 MediaMetadata.Builder()
                     .setTitle(track.displayTitle)
                     .setArtist(track.displayArtist)
                     .setAlbumTitle(track.displayAlbum)
+                    .apply { track.artworkUrl?.let { setArtworkUri(Uri.parse(it)) } }
                     .build()
             )
             .build()
@@ -193,14 +198,196 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _state.update { it.copy(snackbar = "Imported ${found.size} songs from this phone") }
     }
 
-    fun togglePlay() {
-        val ctl = controller ?: return
+    // ---------- Online catalog (JioSaavn + YouTube) ----------
+
+    private var onlineSearchJob: kotlinx.coroutines.Job? = null
+    private var onlineQueue: List<com.mrmusic.player.core.model.OnlineTrack> = emptyList()
+    private var onlineIndex: Int = -1
+    private val onlineById = mutableMapOf<String, com.mrmusic.player.core.model.OnlineTrack>()
+
+    fun searchOnline(query: String) {
+        _state.update { it.copy(onlineQuery = query) }
+        onlineSearchJob?.cancel()
+        if (query.isBlank()) {
+            _state.update { it.copy(onlineResults = emptyList(), isOnlineSearching = false, onlineError = null) }
+            return
+        }
+        onlineSearchJob = viewModelScope.launch {
+            delay(450)
+            _state.update { it.copy(isOnlineSearching = true, onlineError = null) }
+            val results = container.online.search(query, _state.value.onlineSource)
+            _state.update {
+                it.copy(
+                    onlineResults = results,
+                    isOnlineSearching = false,
+                    onlineError = if (results.isEmpty()) "No online results — check connection or source." else null
+                )
+            }
+        }
+    }
+
+    fun setOnlineSource(source: String) {
+        _state.update { it.copy(onlineSource = source) }
+        searchOnline(_state.value.onlineQuery)
+    }
+
+    fun setOnlineMode(enabled: Boolean) = _state.update { it.copy(onlineMode = enabled) }
+
+    fun playOnline(track: com.mrmusic.player.core.model.OnlineTrack) = viewModelScope.launch {
+        val ctl = controller
+        if (ctl == null) {
+            snack("Player is still connecting…")
+            return@launch
+        }
+        _state.update { it.copy(isResolving = true) }
+        val stream = container.online.resolve(track)
+        _state.update { it.copy(isResolving = false) }
+        if (stream == null) {
+            snack("Could not resolve stream for ${track.displayTitle}")
+            return@launch
+        }
+        val playable = track.toPlayable(stream.url, stream.mime)
+        onlineQueue = _state.value.onlineResults
+        onlineIndex = onlineQueue.indexOfFirst { it.id == track.id }.coerceAtLeast(0)
+        onlineById[track.id] = track
+        ctl.setMediaItems(listOf(mediaItemFor(playable, stream.mime)), 0, 0L)
+        ctl.prepare()
+        ctl.play()
+        _state.update {
+            it.copy(
+                currentTrack = playable, queue = listOf(playable), isPlaying = true,
+                accentTrackId = playable.id
+            )
+        }
+        loadArtistInfo(playable.displayArtist)
+    }
+
+    /** Saves an online track to the offline library (LRU-exempt filesDir/online). */
+    fun downloadOnline(track: com.mrmusic.player.core.model.OnlineTrack) = viewModelScope.launch {
+        snack("Downloading ${track.displayTitle}…")
+        val stream = container.online.resolve(track)
+        if (stream == null) {
+            snack("Could not resolve download for ${track.displayTitle}")
+            return@launch
+        }
+        val saved = downloadToLibrary(track, stream)
+        if (saved == null) {
+            snack("Download failed")
+        } else {
+            container.library.insert(saved)
+            snack("Saved for offline: ${track.displayTitle}")
+        }
+    }
+
+    /** Saves the currently playing online track to the offline library. */
+    fun downloadCurrent() {
+        val current = _state.value.currentTrack ?: return
+        val online = onlineById[current.id]
+        if (online == null) {
+            snack("This track is already offline")
+            return
+        }
+        downloadOnline(online)
+    }
+
+    private suspend fun downloadToLibrary(
+        track: com.mrmusic.player.core.model.OnlineTrack,
+        stream: com.mrmusic.player.core.model.StreamSource
+    ): Track? = withContext(Dispatchers.IO) {
+        try {
+            val app = getApplication<Application>()
+            val dir = File(app.filesDir, "online").apply { mkdirs() }
+            val ext = when {
+                stream.mime.contains("mp4") -> "m4a"
+                stream.mime.contains("mpeg") -> "mp3"
+                stream.mime.contains("opus") -> "opus"
+                else -> "m4a"
+            }
+            val file = File(dir, "${track.id}.$ext")
+            container.http.newCall(
+                okhttp3.Request.Builder().url(stream.url).header("User-Agent", "Mozilla/5.0").build()
+            ).execute().use { response ->
+                if (!response.isSuccessful) return@withContext null
+                val body = response.body ?: return@withContext null
+                file.outputStream().use { out -> body.byteStream().copyTo(out) }
+            }
+            val artPath = track.artworkUrl?.let { url ->
+                runCatching {
+                    val art = File(app.filesDir, "thumbs/${track.id}.jpg").apply { parentFile?.mkdirs() }
+                    container.http.newCall(okhttp3.Request.Builder().url(url).build()).execute().use { r ->
+                        r.body?.byteStream()?.use { input -> art.outputStream().use { input.copyTo(it) } }
+                    }
+                    art.absolutePath
+                }.getOrNull()
+            }
+            track.toPlayable(stream.url, stream.mime).copy(
+                source = "DOWNLOAD",
+                thumbnailPath = artPath,
+                localUri = Uri.fromFile(file).toString()
+            )
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun loadArtistInfo(artist: String) {
+        viewModelScope.launch {
+            _state.update { it.copy(artistInfo = null) }
+            val info = container.lastFm.artistInfo(artist)
+            _state.update { it.copy(artistInfo = info) }
+        }
+    }
+
+    private fun com.mrmusic.player.core.model.OnlineTrack.toPlayable(url: String, mime: String): Track = Track(
+        id = id,
+        entryName = displayTitle,
+        fileName = displayTitle,
+        title = displayTitle,
+        artist = displayArtist,
+        album = album,
+        year = "—",
+        codec = when {
+            mime.contains("mp4") -> "M4A"
+            mime.contains("mpeg") -> "MP3"
+            mime.contains("opus") -> "OPUS"
+            else -> "AAC"
+        },
+        durationMs = durationMs,
+        sizeBytes = 0L,
+        bitrateKbps = 0,
+        sampleRateHz = 0,
+        thumbnailPath = null,
+        lyrics = null,
+        indexInZip = 0,
+        tags = "$displayTitle $displayArtist $album",
+        source = "ONLINE",
+        localUri = url,
+        artworkUrl = artworkUrl
+    )
+
+    fun togglePlay() {        val ctl = controller ?: return
         if (ctl.isPlaying) ctl.pause() else ctl.play()
     }
 
-    fun next() = controller?.seekToNextMediaItem()
+    fun next() {
+        val current = _state.value.currentTrack
+        if (current?.source == "ONLINE" && onlineQueue.isNotEmpty()) {
+            val next = (onlineIndex + 1).coerceAtMost(onlineQueue.lastIndex)
+            if (next != onlineIndex) playOnline(onlineQueue[next]) else snack("End of online results")
+        } else {
+            controller?.seekToNextMediaItem()
+        }
+    }
 
-    fun previous() = controller?.seekToPreviousMediaItem()
+    fun previous() {
+        val current = _state.value.currentTrack
+        if (current?.source == "ONLINE" && onlineQueue.isNotEmpty()) {
+            val prev = (onlineIndex - 1).coerceAtLeast(0)
+            if (prev != onlineIndex) playOnline(onlineQueue[prev]) else snack("Start of online results")
+        } else {
+            controller?.seekToPreviousMediaItem()
+        }
+    }
 
     fun seek(ms: Long) = controller?.seekTo(ms)
 

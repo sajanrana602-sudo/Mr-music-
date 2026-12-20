@@ -22,7 +22,9 @@ data class Track(
     val indexInZip: Int,
     val tags: String = "",
     val source: String = "ZIP",
-    val localUri: String? = null
+    val localUri: String? = null,
+    /** Remote artwork for online results; local tracks use [thumbnailPath]. */
+    val artworkUrl: String? = null
 ) {
     val displayTitle: String get() = title.ifBlank { fileName }
     val displayArtist: String get() = artist.ifBlank { "Unknown Artist" }
@@ -48,7 +50,8 @@ data class AppSettings(
     val visualizer: Boolean = true,
     val lyricsEnabled: Boolean = true,
     val githubOwner: String = "",
-    val snoozedVersion: String = ""
+    val snoozedVersion: String = "",
+    val lastFmApiKey: String = ""
 )
 
 data class ArchiveInfo(
@@ -115,5 +118,14 @@ data class UiState(
     val updateProgress: Float = 0f,
     val snackbar: String? = null,
     val controller: MediaController? = null,
-    val mediaItems: List<MediaItem> = emptyList()
+    val mediaItems: List<MediaItem> = emptyList(),
+    // ---- online catalog ----
+    val onlineQuery: String = "",
+    val onlineMode: Boolean = false,
+    val onlineSource: String = "BOTH",
+    val onlineResults: List<OnlineTrack> = emptyList(),
+    val isOnlineSearching: Boolean = false,
+    val onlineError: String? = null,
+    val isResolving: Boolean = false,
+    val artistInfo: ArtistInfo? = null
 )

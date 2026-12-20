@@ -14,9 +14,12 @@ class LibraryRepository(private val dao: LibraryDao) {
     suspend fun count(): Int = dao.count()
 
     suspend fun replaceAll(tracks: List<Track>) {
-        dao.clear()
+        dao.clearZip()
         if (tracks.isNotEmpty()) dao.upsertAll(tracks.map(::toEntity))
     }
+
+    /** Adds a single track (downloaded online song, device import) without touching the ZIP library. */
+    suspend fun insert(track: Track) = dao.upsertAll(listOf(toEntity(track)))
 
     suspend fun replaceLocal(tracks: List<Track>) {
         dao.clearLocal()

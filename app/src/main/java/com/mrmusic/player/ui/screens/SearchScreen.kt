@@ -44,6 +44,10 @@ import com.mrmusic.player.ui.theme.Aurora
 
 @Composable
 fun SearchScreen(state: UiState, vm: MainViewModel) {
+    if (state.onlineMode) {
+        OnlineSearchScreen(state, vm)
+        return
+    }
     val query = state.query.trim()
     val results = remember(query, state.tracks) {
         if (query.isBlank()) state.tracks else state.tracks.filter { track ->
@@ -69,6 +73,8 @@ fun SearchScreen(state: UiState, vm: MainViewModel) {
             Spacer(Modifier.height(18.dp))
             Text("SEARCH ARCHIVE", color = Aurora.Text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
             Text("Query ${state.tracks.size} offline tracks inside bundle.zip", color = Aurora.Muted, fontSize = 12.sp)
+            Spacer(Modifier.height(10.dp))
+            ModeChips(false, {}, { vm.setOnlineMode(true) })
             Spacer(Modifier.height(16.dp))
             SearchField(query, "Search title, artist, album, format…", { vm.setQuery(it) }, {})
             Spacer(Modifier.height(12.dp))
@@ -113,7 +119,7 @@ fun SearchScreen(state: UiState, vm: MainViewModel) {
             }
         }
         itemsIndexed(shown.take(80), key = { _, track -> track.id }) { index, track ->
-            TrackRow(track, modifier = Modifier.enterFromBottom(index), showIndex = false, isCurrent = state.currentTrack?.id == track.id, onPlay = { vm.play(track) })
+            TrackRow(track, modifier = Modifier.enterFromBottom(index).animateItem(), showIndex = false, isCurrent = state.currentTrack?.id == track.id, onPlay = { vm.play(track) })
         }
         item {
             Spacer(Modifier.height(22.dp))

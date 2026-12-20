@@ -205,11 +205,14 @@ fun CodecBadge(codec: String) {
 @Composable
 fun AlbumThumb(track: Track, size: Dp = 46.dp) {
     val path = track.thumbnailPath
+    val artworkUrl = track.artworkUrl
     val file = remember(path) { path?.let { File(it) } }
     val shape = RoundedCornerShape(9.dp)
     Box(Modifier.size(size).clip(shape)) {
         if (file != null && file.exists()) {
             AsyncImage(model = file, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        } else if (!artworkUrl.isNullOrBlank()) {
+            AsyncImage(model = artworkUrl, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         } else {
             Box(
                 Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Aurora.Purple.copy(0.55f), Aurora.Cyan.copy(0.35f)))),

@@ -1,5 +1,6 @@
 package com.mrmusic.player.ui.components
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
@@ -184,9 +185,13 @@ fun LiveLyricsExpanded(vm: MainViewModel, track: Track?) {
         } else {
             lines.forEachIndexed { index, line ->
                 val isActive = index == active
+                val color by animateColorAsState(
+                    targetValue = if (isActive) Aurora.Text else Aurora.Muted.copy(0.7f),
+                    label = "lyricColor"
+                )
                 Text(
                     if (isActive) ">> ${line.text} <<" else line.text,
-                    color = if (isActive) Aurora.Text else Aurora.Muted.copy(0.7f),
+                    color = color,
                     fontSize = if (isActive) 15.sp else 12.sp,
                     fontWeight = if (isActive) FontWeight.Bold else FontWeight.Normal,
                     modifier = Modifier.padding(vertical = 3.dp)

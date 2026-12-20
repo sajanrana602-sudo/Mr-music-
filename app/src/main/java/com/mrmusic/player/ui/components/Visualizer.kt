@@ -90,6 +90,8 @@ fun OrbitalDisc(track: Track, isPlaying: Boolean, enabled: Boolean, modifier: Mo
         ) {
             if (file != null && file.exists()) {
                 AsyncImage(model = file, contentDescription = null, modifier = Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+            } else if (!track.artworkUrl.isNullOrBlank()) {
+                AsyncImage(model = track.artworkUrl, contentDescription = null, modifier = Modifier.matchParentSize(), contentScale = ContentScale.Crop)
             } else {
                 Box(Modifier.matchParentSize().background(Brush.linearGradient(listOf(Aurora.Purple, Aurora.Cyan))))
             }

@@ -178,6 +178,33 @@ fun SettingsScreen(state: UiState, vm: MainViewModel, onPickZip: () -> Unit, onS
                 }
             }
             Spacer(Modifier.height(22.dp))
+            SectionTitle("ONLINE & METADATA")
+            Spacer(Modifier.height(10.dp))
+            AssetBackdrop(Slot.CARD, Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp)) {
+                    OutlinedTextField(
+                        value = settings.lastFmApiKey,
+                        onValueChange = { vm.updateSettings { s -> s.copy(lastFmApiKey = it) } },
+                        label = { Text("Last.fm API key (optional)", fontSize = 11.sp) },
+                        singleLine = true,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = Aurora.Text, unfocusedTextColor = Aurora.Text,
+                            focusedBorderColor = Aurora.Purple, unfocusedBorderColor = Aurora.Line,
+                            focusedLabelColor = Aurora.Muted, unfocusedLabelColor = Aurora.Muted,
+                            cursorColor = Aurora.Cyan
+                        ),
+                        modifier = Modifier.fillMaxWidth().height(52.dp)
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "Online sources: JioSaavn + YouTube Music. Create a free key at last.fm/api to show artist bios.",
+                        color = Aurora.Muted, fontSize = 10.sp
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text("Licensed GPL-3.0 · NewPipeExtractor © TeamNewPipe", color = Aurora.Muted, fontSize = 10.sp)
+                }
+            }
+            Spacer(Modifier.height(22.dp))
             SectionTitle("APP UPDATES")
             Spacer(Modifier.height(10.dp))
             AssetBackdrop(Slot.CARD, Modifier.fillMaxWidth()) {

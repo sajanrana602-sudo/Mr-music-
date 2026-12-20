@@ -5,6 +5,10 @@ import android.content.Context
 import androidx.room.Room
 import com.mrmusic.player.data.db.MusicDatabase
 import com.mrmusic.player.data.health.HealthChecker
+import com.mrmusic.player.data.online.JioSaavnProvider
+import com.mrmusic.player.data.online.LastFmClient
+import com.mrmusic.player.data.online.OnlineRepository
+import com.mrmusic.player.data.online.YouTubeProvider
 import com.mrmusic.player.data.repository.ExtractionManager
 import com.mrmusic.player.data.repository.LibraryRepository
 import com.mrmusic.player.data.repository.SettingsRepository
@@ -12,6 +16,8 @@ import com.mrmusic.player.data.scanner.ArchiveManager
 import com.mrmusic.player.data.scanner.DeviceMusicScanner
 import com.mrmusic.player.data.updater.UpdateRepository
 import com.mrmusic.player.playback.ZipCacheDataSourceFactory
+import okhttp3.OkHttpClient
+import java.util.concurrent.TimeUnit
 
 class MrMusicApp : Application() {
     lateinit var container: AppContainer
@@ -31,7 +37,14 @@ class AppContainer(context: Context) {
         .build()
     val library = LibraryRepository(database.libraryDao())
     val extraction = ExtractionManager(context, archive)
-    val dataSourceFactory = ZipCacheDataSourceFactory(archive, extraction, settings)
+    val dataSourceFactory = ZipCacheDataSourceFactory(context, archive, extraction, settings)
+    val http = OkHttpClient.Builder()
+        .connectTimeout(20, TimeUnit.SECONDS)
+        .readTimeout(60, TimeUnit.SECONDS)
+        .callTimeout(90, TimeUnit.SECONDS)
+        .build()
+    val online = OnlineRepository(JioSaavnProvider(http), YouTubeProvider(http))
+    val lastFm = LastFmClient(http, settings)
     val health = HealthChecker(context, archive, library)
     val update = UpdateRepository(context, settings, installedVersion(context))
     private val packageInfo = try {

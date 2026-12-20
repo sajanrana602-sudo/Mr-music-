@@ -102,3 +102,25 @@ git push -u origin main
 
 `.gitignore` excludes Gradle/build outputs and local secrets. Never commit `release.jks`, `bundle.zip` (unless you
 intentionally ship it as an asset), or `~/.gradle/gradle.properties`.
+
+## Online streaming (optional)
+
+Search is available online as well as in the ZIP archive (Search screen → **ONLINE** chip):
+
+- **YouTube / YouTube Music** through [NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor) (GPL-3.0).
+- **JioSaavn** through its public web catalog, with the web player's DES key to resolve stream URLs.
+- Results can be streamed immediately or **saved offline** (Settings → cached file), and artist info comes from Last.fm.
+- Online streams are resolved on play because provider URLs are time-limited. Provider availability and
+  catalogue rights are controlled by those services and can change or break at any time.
+
+## License
+
+Mr Music is licensed under the **GNU General Public License v3.0** (see `LICENSE`), because it links
+NewPipeExtractor, which is GPL-3.0. Any distributed build must remain GPL-3.0 and publish its source.
+
+## Credits
+
+- UI/UX direction and feature inspiration: [Mochy Music](https://github.com/realidkroo/Mochy-Music) (GPL-3.0),
+  itself built on the Vivi Music / InnerTune lineage.
+- Streaming extraction: [NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor) (GPL-3.0).
+- Playback: AndroidX Media3 (ExoPlayer).
