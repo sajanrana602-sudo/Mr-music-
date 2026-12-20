@@ -1,5 +1,6 @@
 package com.mrmusic.player.data.db
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -21,5 +22,7 @@ data class TrackEntity(
     val thumbnailPath: String?,
     val lyrics: String?,
     val indexInZip: Int,
-    val tags: String
+    val tags: String,
+    @ColumnInfo(defaultValue = "ZIP") val source: String = "ZIP",
+    val localUri: String? = null
 )

@@ -19,6 +19,14 @@ class MainActivity : ComponentActivity() {
         if (uri != null) vm.pickedZip(uri)
     }
 
+    private val requestStorage = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        vm.scanDevice()
+    }
+
+    private fun storagePermissions(): Array<String> = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
+        arrayOf(Manifest.permission.READ_MEDIA_AUDIO)
+    else arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -29,9 +37,11 @@ class MainActivity : ComponentActivity() {
         }
         setContent {
             MrMusicTheme {
-                MainRoot(vm) {
-                    pickZip.launch(arrayOf("application/zip", "application/octet-stream", "*/*"))
-                }
+                MainRoot(
+                    vm = vm,
+                    onPickZip = { pickZip.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) },
+                    onScanDevice = { requestStorage.launch(storagePermissions()) }
+                )
             }
         }
     }

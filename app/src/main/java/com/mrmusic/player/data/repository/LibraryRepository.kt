@@ -18,6 +18,11 @@ class LibraryRepository(private val dao: LibraryDao) {
         if (tracks.isNotEmpty()) dao.upsertAll(tracks.map(::toEntity))
     }
 
+    suspend fun replaceLocal(tracks: List<Track>) {
+        dao.clearLocal()
+        if (tracks.isNotEmpty()) dao.upsertAll(tracks.map(::toEntity))
+    }
+
     private fun toTrack(e: TrackEntity) = Track(
         id = e.id,
         entryName = e.entryName,
@@ -34,7 +39,9 @@ class LibraryRepository(private val dao: LibraryDao) {
         thumbnailPath = e.thumbnailPath,
         lyrics = e.lyrics,
         indexInZip = e.indexInZip,
-        tags = e.tags
+        tags = e.tags,
+        source = e.source,
+        localUri = e.localUri
     )
 
     private fun toEntity(t: Track) = TrackEntity(
@@ -53,6 +60,8 @@ class LibraryRepository(private val dao: LibraryDao) {
         thumbnailPath = t.thumbnailPath,
         lyrics = t.lyrics,
         indexInZip = t.indexInZip,
-        tags = t.tags
+        tags = t.tags,
+        source = t.source,
+        localUri = t.localUri
     )
 }

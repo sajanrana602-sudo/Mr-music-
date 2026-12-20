@@ -5,8 +5,11 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -44,6 +47,7 @@ import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,6 +58,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -71,6 +76,7 @@ import com.mrmusic.player.core.util.Fmt
 import com.mrmusic.player.data.health.AssetRegistry
 import com.mrmusic.player.data.health.Slot
 import com.mrmusic.player.ui.theme.Aurora
+import com.mrmusic.player.ui.theme.Motion
 import com.mrmusic.player.ui.theme.accentFor
 import java.io.File
 import kotlin.math.PI
@@ -281,9 +287,9 @@ fun MiniPlayer(track: Track, isPlaying: Boolean, onToggle: () -> Unit, onNext: (
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(track.displayArtist, color = Aurora.Muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            AssetIcon(if (isPlaying) Slot.PAUSE else Slot.PLAY, Modifier.clickable { onToggle() }.size(26.dp), Aurora.Cyan)
+            AssetIcon(if (isPlaying) Slot.PAUSE else Slot.PLAY, Modifier.size(26.dp).pressClick { onToggle() }, Aurora.Cyan)
             Spacer(Modifier.width(10.dp))
-            AssetIcon(Slot.NEXT, Modifier.clickable { onNext() }.size(24.dp), Aurora.Text)
+            AssetIcon(Slot.NEXT, Modifier.size(24.dp).pressClick { onNext() }, Aurora.Text)
         }
     }
 }
@@ -305,12 +311,31 @@ fun BottomNav(current: Screen, onNavigate: (Screen) -> Unit) {
     ) {
         items.forEach { item ->
             val selected = current == item.screen || (item.screen == Screen.NOW_PLAYING && current == Screen.QUEUE)
+            val pill by animateFloatAsState(if (selected) 1f else 0f, Motion.Screen, label = "pill")
+            val scale by animateFloatAsState(if (selected) 1.08f else 1f, Motion.Press, label = "navScale")
             Column(
-                Modifier.clickable { onNavigate(item.screen) }.padding(horizontal = 12.dp, vertical = 6.dp),
+                Modifier
+                    .padding(horizontal = 6.dp)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) { onNavigate(item.screen) }
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                AssetIcon(if (selected) item.active else item.icon, Modifier.size(24.dp),
-                    if (selected) Aurora.Cyan else Aurora.Muted)
+                Box(contentAlignment = Alignment.Center) {
+                    Box(
+                        Modifier
+                            .size(38.dp, 26.dp)
+                            .graphicsLayer { alpha = pill * 0.16f }
+                            .background(Aurora.Cyan, RoundedCornerShape(50))
+                    )
+                    AssetIcon(
+                        if (selected) item.active else item.icon,
+                        Modifier.size(24.dp).graphicsLayer { scaleX = scale; scaleY = scale },
+                        if (selected) Aurora.Cyan else Aurora.Muted
+                    )
+                }
                 Text(item.label, color = if (selected) Aurora.Cyan else Aurora.Muted, fontSize = 10.sp)
             }
         }
@@ -361,22 +386,18 @@ fun TransportPod(
             Modifier.fillMaxSize().padding(horizontal = 22.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            AssetIcon(Slot.SHUFFLE, Modifier.clickable { onShuffle() }.size(24.dp), if (shuffle) Aurora.Cyan else Aurora.Muted)
-            AssetIcon(Slot.PREV, Modifier.clickable { onPrev() }.size(28.dp), Aurora.Text)
-            AssetIcon(if (isPlaying) Slot.PAUSE else Slot.PLAY, Modifier.clickable { onToggle() }.size(36.dp), Aurora.Cyan)
-            AssetIcon(Slot.NEXT, Modifier.clickable { onNext() }.size(28.dp), Aurora.Text)
-            AssetIcon(Slot.REPEAT, Modifier.clickable { onRepeat() }.size(24.dp), if (repeatMode != 0) Aurora.Cyan else Aurora.Muted)
+            AssetIcon(Slot.SHUFFLE, Modifier.size(24.dp).pressClick { onShuffle() }, if (shuffle) Aurora.Cyan else Aurora.Muted)
+            AssetIcon(Slot.PREV, Modifier.size(28.dp).pressClick { onPrev() }, Aurora.Text)
+            AssetIcon(if (isPlaying) Slot.PAUSE else Slot.PLAY, Modifier.size(36.dp).pressClick { onToggle() }, Aurora.Cyan)
+            AssetIcon(Slot.NEXT, Modifier.size(28.dp).pressClick { onNext() }, Aurora.Text)
+            AssetIcon(Slot.REPEAT, Modifier.size(24.dp).pressClick { onRepeat() }, if (repeatMode != 0) Aurora.Cyan else Aurora.Muted)
         }
     }
 }
 
 @Composable
 fun GlassSwitch(checked: Boolean, onChecked: (Boolean) -> Unit) {
-    AssetIcon(
-        if (checked) Slot.SWITCH_ON else Slot.SWITCH_OFF,
-        Modifier.clickable { onChecked(!checked) }.size(42.dp, 24.dp),
-        if (checked) Aurora.Cyan else Color.White.copy(0.6f)
-    )
+    SmoothSwitch(checked, onChecked)
 }
 
 @Composable

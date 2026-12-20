@@ -95,7 +95,7 @@ fun AuroraBackdrop() {
 @Composable
 fun GlassCard(
     modifier: Modifier = Modifier,
-    accent: Color = Aurora.Cyan,
+    accent: Color = LocalAccent.current,
     corner: Dp = 18.dp,
     padding: Dp = 14.dp,
     content: @Composable ColumnScope.() -> Unit
@@ -120,7 +120,7 @@ fun GlassCard(
 @Composable
 fun GlassBox(
     modifier: Modifier = Modifier,
-    accent: Color = Aurora.Cyan,
+    accent: Color = LocalAccent.current,
     corner: Dp = 16.dp,
     padding: Dp = 12.dp,
     content: @Composable () -> Unit

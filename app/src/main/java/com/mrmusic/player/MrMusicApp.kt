@@ -9,6 +9,7 @@ import com.mrmusic.player.data.repository.ExtractionManager
 import com.mrmusic.player.data.repository.LibraryRepository
 import com.mrmusic.player.data.repository.SettingsRepository
 import com.mrmusic.player.data.scanner.ArchiveManager
+import com.mrmusic.player.data.scanner.DeviceMusicScanner
 import com.mrmusic.player.data.updater.UpdateRepository
 import com.mrmusic.player.playback.ZipCacheDataSourceFactory
 
@@ -23,8 +24,11 @@ class MrMusicApp : Application() {
 
 class AppContainer(context: Context) {
     val archive = ArchiveManager(context)
+    val deviceScanner = DeviceMusicScanner(context)
     val settings = SettingsRepository(context)
-    private val database = Room.databaseBuilder(context, MusicDatabase::class.java, "mrmusic-library.db").build()
+    private val database = Room.databaseBuilder(context, MusicDatabase::class.java, "mrmusic-library.db")
+        .addMigrations(MusicDatabase.MIGRATION_1_2)
+        .build()
     val library = LibraryRepository(database.libraryDao())
     val extraction = ExtractionManager(context, archive)
     val dataSourceFactory = ZipCacheDataSourceFactory(archive, extraction, settings)

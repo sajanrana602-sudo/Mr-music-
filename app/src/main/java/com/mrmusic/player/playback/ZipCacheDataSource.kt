@@ -37,6 +37,10 @@ private class ZipCacheDataSource(
 
     override fun open(dataSpec: DataSpec): Long {
         val uri = dataSpec.uri
+        // Local MediaStore / file tracks go straight to the file source.
+        if (uri.getQueryParameter("entry") == null && (uri.scheme == "content" || uri.scheme == "file")) {
+            return fileSource.open(dataSpec)
+        }
         val entry = uri.getQueryParameter("entry")?.let { URLDecoder.decode(it, "UTF-8") }
         val id = uri.getQueryParameter("id") ?: "unknown"
         if (entry.isNullOrBlank()) error("Missing ZIP entry for $uri")

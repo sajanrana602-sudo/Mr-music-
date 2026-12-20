@@ -35,14 +35,13 @@ import com.mrmusic.player.ui.components.OrbitalDisc
 import com.mrmusic.player.ui.components.StatusPill
 import com.mrmusic.player.ui.components.TopBar
 import com.mrmusic.player.ui.components.TransportPod
-import com.mrmusic.player.ui.components.WaveSeekBar
+import com.mrmusic.player.ui.components.LiveLyricsPreview
+import com.mrmusic.player.ui.components.LiveSeekBar
 import com.mrmusic.player.ui.theme.Aurora
 
 @Composable
 fun NowPlayingScreen(state: UiState, vm: MainViewModel) {
     val track = state.currentTrack ?: state.tracks.firstOrNull()
-    val lyrics = remember(track?.lyrics) { parseLyrics(track?.lyrics) }
-    val active = activeLyricIndex(lyrics, state.positionMs)
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
         TopBar("NOW PLAYING", onBack = { vm.setScreen(Screen.HOME) }, actions = {
@@ -65,12 +64,7 @@ fun NowPlayingScreen(state: UiState, vm: MainViewModel) {
         StatusPill("MP3 AUDIO · ${track.bitrateKbps} KBPS · ${track.sampleRateHz / 1000} kHz · OFFLINE ZIP STREAM",
             Aurora.Purple, Modifier.align(Alignment.CenterHorizontally))
         Spacer(Modifier.height(22.dp))
-        WaveSeekBar(state.positionMs, track.durationMs) { vm.seek(it) }
-        Row(Modifier.fillMaxWidth()) {
-            Text(Fmt.duration(state.positionMs), color = Aurora.Muted, fontSize = 11.sp)
-            Spacer(Modifier.weight(1f))
-            Text(Fmt.duration(track.durationMs), color = Aurora.Muted, fontSize = 11.sp)
-        }
+        LiveSeekBar(vm, track.durationMs)
         Spacer(Modifier.height(18.dp))
         TransportPod(
             isPlaying = state.isPlaying, shuffle = state.shuffle, repeatMode = state.repeatMode,
@@ -80,27 +74,7 @@ fun NowPlayingScreen(state: UiState, vm: MainViewModel) {
         Spacer(Modifier.height(18.dp))
         AssetBackdrop(Slot.LYRICS, Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("SYNCHRONIZED LYRICS (LIVE)", color = Aurora.Muted, fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold, letterSpacing = 1.sp, modifier = Modifier.weight(1f))
-                    LiveWaveform(state.isPlaying, Aurora.Cyan, Modifier.width(48.dp))
-                }
-                Spacer(Modifier.height(12.dp))
-                if (lyrics.isEmpty()) {
-                    Text("No embedded lyrics for this track.", color = Aurora.Muted, fontSize = 13.sp)
-                } else {
-                    val from = (active - 1).coerceAtLeast(0)
-                    val to = (active + 2).coerceAtMost(lyrics.lastIndex)
-                    for (i in from..to) {
-                        Text(
-                            lyrics[i].text,
-                            color = if (i == active) Aurora.Text else Aurora.Muted.copy(0.65f),
-                            fontSize = if (i == active) 15.sp else 13.sp,
-                            fontWeight = if (i == active) FontWeight.Bold else FontWeight.Normal
-                        )
-                        Spacer(Modifier.height(4.dp))
-                    }
-                }
+                LiveLyricsPreview(vm, track, state.isPlaying)
             }
         }
         Spacer(Modifier.height(18.dp))

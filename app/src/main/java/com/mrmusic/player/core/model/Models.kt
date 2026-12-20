@@ -20,7 +20,9 @@ data class Track(
     val thumbnailPath: String?,
     val lyrics: String?,
     val indexInZip: Int,
-    val tags: String = ""
+    val tags: String = "",
+    val source: String = "ZIP",
+    val localUri: String? = null
 ) {
     val displayTitle: String get() = title.ifBlank { fileName }
     val displayArtist: String get() = artist.ifBlank { "Unknown Artist" }
@@ -101,6 +103,8 @@ data class UiState(
     val queue: List<Track> = emptyList(),
     val isPlaying: Boolean = false,
     val positionMs: Long = 0L,
+    val accentColor: Int? = null,
+    val accentTrackId: String? = null,
     val shuffle: Boolean = false,
     val repeatMode: Int = 0,
     val settings: AppSettings = AppSettings(),

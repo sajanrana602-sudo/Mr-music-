@@ -43,7 +43,7 @@ import com.mrmusic.player.ui.components.ThinSlider
 import com.mrmusic.player.ui.theme.Aurora
 
 @Composable
-fun SettingsScreen(state: UiState, vm: MainViewModel, onPickZip: () -> Unit) {
+fun SettingsScreen(state: UiState, vm: MainViewModel, onPickZip: () -> Unit, onScanDevice: () -> Unit) {
     val settings = state.settings
     var showHealth by remember { mutableStateOf(false) }
 
@@ -73,6 +73,18 @@ fun SettingsScreen(state: UiState, vm: MainViewModel, onPickZip: () -> Unit) {
                         subtitle = "assets/bundle.zip • ${Fmt.bytes(state.archive.totalBytes.takeIf { it > 0 } ?: state.archive.localZipBytes)}",
                         trailing = { AssetIcon(Slot.CHEVRON, Modifier.size(20.dp), Aurora.Muted) },
                         onClick = onPickZip
+                    )
+                    Divider()
+                    SettingRow(
+                        "Device Music Library",
+                        "Import songs from this phone (MediaStore)",
+                        trailing = {
+                            Box(
+                                Modifier.background(Aurora.Teal.copy(0.2f), RoundedCornerShape(50.dp))
+                                    .clickable { onScanDevice() }.padding(horizontal = 12.dp, vertical = 6.dp)
+                            ) { Text("SCAN", color = Aurora.Text, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+                        },
+                        onClick = onScanDevice
                     )
                     Divider()
                     SettingRow("Auto-Index on Launch", "Scan ZIP on start", trailing = {

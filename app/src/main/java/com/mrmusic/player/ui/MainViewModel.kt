@@ -2,6 +2,8 @@ package com.mrmusic.player.ui
 
 import android.app.Application
 import android.content.ComponentName
+import android.graphics.BitmapFactory
+import androidx.palette.graphics.Palette
 import android.net.Uri
 import androidx.core.net.toUri
 import androidx.lifecycle.AndroidViewModel
@@ -39,6 +41,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val container = (app as MrMusicApp).container
     private val _state = MutableStateFlow(UiState())
     val state = _state.asStateFlow()
+    private val _position = MutableStateFlow(0L)
+    /** Playback position kept out of UiState so only the seek bar / lyrics recompose on each tick. */
+    val position = _position.asStateFlow()
     private var controller: MediaController? = null
 
     init {
@@ -64,8 +69,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             while (isActive) {
                 delay(250L)
-                val position = controller?.currentPosition ?: 0L
-                _state.update { if (it.positionMs != position) it.copy(positionMs = position) else it }
+                _position.value = controller?.currentPosition ?: 0L
             }
         }
         if (container.settings.settings.value.autoIndex && container.archive.assetBundleExists()) {
@@ -109,9 +113,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 isPlaying = ctl.isPlaying,
                 shuffle = ctl.shuffleModeEnabled,
                 repeatMode = ctl.repeatMode,
-                currentTrack = track ?: it.currentTrack,
-                positionMs = ctl.currentPosition
+                currentTrack = track ?: it.currentTrack
             )
+        }
+        if (track != null && track.id != _state.value.accentTrackId) {
+            _state.update { it.copy(accentTrackId = track.id) }
+            updateAccent(track)
         }
     }
 
@@ -125,9 +132,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     // ---------- Playback ----------
 
     private fun mediaItems(queue: List<Track>): List<MediaItem> = queue.map { track ->
-        val encoded = URLEncoder.encode(track.entryName, "UTF-8")
-        val uri = "mrmusic://track/${track.id}".toUri()
-            .buildUpon().appendQueryParameter("entry", encoded).appendQueryParameter("id", track.id).build()
+        val uri = if (track.source == "LOCAL" && !track.localUri.isNullOrBlank()) {
+            Uri.parse(track.localUri)
+        } else {
+            val encoded = URLEncoder.encode(track.entryName, "UTF-8")
+            "mrmusic://track/${track.id}".toUri()
+                .buildUpon().appendQueryParameter("entry", encoded).appendQueryParameter("id", track.id).build()
+        }
         MediaItem.Builder()
             .setUri(uri)
             .setMediaId(track.id)
@@ -139,6 +150,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     .build()
             )
             .build()
+    }
+
+    private fun updateAccent(track: Track?) {
+        val path = track?.thumbnailPath ?: return
+        viewModelScope.launch(Dispatchers.IO) {
+            val bitmap = BitmapFactory.decodeFile(path) ?: return@launch
+            val palette = Palette.from(bitmap).generate()
+            val accent = (palette.vibrantSwatch ?: palette.dominantSwatch ?: palette.mutedSwatch)?.rgb
+            if (accent != null) _state.update { it.copy(accentColor = accent) }
+        }
     }
 
     fun play(track: Track, queue: List<Track> = _state.value.tracks) {
@@ -155,7 +176,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         ctl.setMediaItems(mediaItems(queue), index, 0L)
         ctl.prepare()
         ctl.play()
-        _state.update { it.copy(queue = queue, currentTrack = track) }
+        _state.update { it.copy(queue = queue, currentTrack = track, accentTrackId = track.id) }
+        updateAccent(track)
+    }
+
+    /** Imports songs from the phone's MediaStore into the local library. */
+    fun scanDevice() = viewModelScope.launch {
+        if (!container.deviceScanner.hasPermission()) {
+            snack("Storage permission is required")
+            return@launch
+        }
+        snack("Scanning phone music…")
+        val found = container.deviceScanner.scan()
+        container.library.replaceLocal(found)
+        refreshArchiveStats()
+        _state.update { it.copy(snackbar = "Imported ${found.size} songs from this phone") }
     }
 
     fun togglePlay() {

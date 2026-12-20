@@ -19,6 +19,9 @@ interface LibraryDao {
     @Upsert
     suspend fun upsertAll(tracks: List<TrackEntity>)
 
+    @Query("DELETE FROM tracks WHERE source = 'LOCAL'")
+    suspend fun clearLocal()
+
     @Query("DELETE FROM tracks")
     suspend fun clear()
 }

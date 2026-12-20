@@ -36,6 +36,7 @@ import com.mrmusic.player.ui.MainViewModel
 import com.mrmusic.player.ui.components.AlbumThumb
 import com.mrmusic.player.ui.components.AssetBackdrop
 import com.mrmusic.player.ui.components.AssetIcon
+import com.mrmusic.player.ui.components.LiveLyricsExpanded
 import com.mrmusic.player.ui.components.LiveWaveform
 import com.mrmusic.player.ui.components.SectionTitle
 import com.mrmusic.player.ui.components.StatusPill
@@ -45,8 +46,6 @@ import com.mrmusic.player.ui.theme.Aurora
 @Composable
 fun QueueLyricsScreen(state: UiState, vm: MainViewModel) {
     val current = state.currentTrack
-    val lyrics = remember(current?.lyrics) { parseLyrics(current?.lyrics) }
-    val active = activeLyricIndex(lyrics, state.positionMs)
     val queue = state.queue.ifEmpty { state.tracks }
 
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
@@ -78,21 +77,8 @@ fun QueueLyricsScreen(state: UiState, vm: MainViewModel) {
             SectionTitle("SYNCHRONIZED LYRICS (EXPANDED)")
             Spacer(Modifier.height(10.dp))
             AssetBackdrop(Slot.LYRICS, Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    if (lyrics.isEmpty()) {
-                        Text("No synchronized lyrics embedded in this ZIP entry.", color = Aurora.Muted, fontSize = 12.sp)
-                    } else {
-                        lyrics.forEachIndexed { index, line ->
-                            val isActive = index == active
-                            Text(
-                                if (isActive) ">> ${line.text} <<" else line.text,
-                                color = if (isActive) Aurora.Text else Aurora.Muted.copy(0.7f),
-                                fontSize = if (isActive) 15.sp else 12.sp,
-                                fontWeight = if (isActive) FontWeight.Bold else FontWeight.Normal,
-                                modifier = Modifier.padding(vertical = 3.dp)
-                            )
-                        }
-                    }
+                Column(Modifier.padding(16.dp)) {
+                    LiveLyricsExpanded(vm, current)
                 }
             }
             Spacer(Modifier.height(22.dp))
