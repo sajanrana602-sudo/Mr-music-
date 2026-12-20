@@ -48,10 +48,22 @@ fun OrbitalDisc(track: Track, isPlaying: Boolean, enabled: Boolean, modifier: Mo
     val rotation = rememberInfiniteTransition(label = "disc").animateFloat(
         0f, 360f, infiniteRepeatable(tween(14_000)), label = "spin"
     ).value
+    val ringSpin = rememberInfiniteTransition(label = "rings").animateFloat(
+        0f, 360f, infiniteRepeatable(tween(40_000), RepeatMode.Restart), label = "ringSpin"
+    ).value
+    val pulse = rememberInfiniteTransition(label = "pulse").animateFloat(
+        0.92f, 1.04f, infiniteRepeatable(tween(2_600), RepeatMode.Reverse), label = "pulse"
+    ).value
     val file = remember(track.thumbnailPath) { track.thumbnailPath?.let { File(it) } }
 
     Box(modifier.size(268.dp), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.matchParentSize()) {
+        Canvas(
+            Modifier.matchParentSize().graphicsLayer {
+                rotationZ = ringSpin
+                scaleX = pulse
+                scaleY = pulse
+            }
+        ) {
             val cx = size.width / 2f
             val cy = size.height / 2f
             for (i in 0..5) {

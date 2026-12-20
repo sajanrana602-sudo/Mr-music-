@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,6 +39,7 @@ import com.mrmusic.player.ui.components.AlbumThumb
 import com.mrmusic.player.ui.components.SectionTitle
 import com.mrmusic.player.ui.components.StatusPill
 import com.mrmusic.player.ui.components.TrackRow
+import com.mrmusic.player.ui.components.enterFromBottom
 import com.mrmusic.player.ui.theme.Aurora
 
 @Composable
@@ -110,8 +112,8 @@ fun SearchScreen(state: UiState, vm: MainViewModel) {
                 }
             }
         }
-        items(shown.take(80), key = { it.id }) { track ->
-            TrackRow(track, showIndex = false, isCurrent = state.currentTrack?.id == track.id, onPlay = { vm.play(track) })
+        itemsIndexed(shown.take(80), key = { _, track -> track.id }) { index, track ->
+            TrackRow(track, modifier = Modifier.enterFromBottom(index), showIndex = false, isCurrent = state.currentTrack?.id == track.id, onPlay = { vm.play(track) })
         }
         item {
             Spacer(Modifier.height(22.dp))

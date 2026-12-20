@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -81,8 +82,13 @@ fun ArchiveMatrixScreen(state: UiState, vm: MainViewModel, onPickZip: () -> Unit
                     }
                     Spacer(Modifier.height(16.dp))
                     Text("Cache Allocated:", color = Aurora.Text, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                    val cacheProgress by androidx.compose.animation.core.animateFloatAsState(
+                        (archive.cacheBytes.toFloat() / archive.cacheLimitBytes.coerceAtLeast(1)).coerceIn(0f, 1f),
+                        androidx.compose.animation.core.spring(dampingRatio = 0.9f, stiffness = 300f),
+                        label = "cacheBar"
+                    )
                     LinearProgressIndicator(
-                        progress = { (archive.cacheBytes.toFloat() / archive.cacheLimitBytes.coerceAtLeast(1)).coerceIn(0f, 1f) },
+                        progress = { cacheProgress },
                         Modifier.fillMaxWidth().height(5.dp), color = Aurora.Cyan, trackColor = Aurora.Line
                     )
                     Text("${Fmt.bytes(archive.cacheBytes)} / ${Fmt.bytes(archive.cacheLimitBytes)} (Auto-cleared)", color = Aurora.Muted, fontSize = 10.sp)
@@ -121,19 +127,28 @@ fun ArchiveMatrixScreen(state: UiState, vm: MainViewModel, onPickZip: () -> Unit
 
 @Composable
 private fun CountRing(count: Int) {
+    val appear = remember { androidx.compose.animation.core.Animatable(0f) }
+    androidx.compose.runtime.LaunchedEffect(count) {
+        appear.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.8f, stiffness = 200f))
+    }
     Box(Modifier.size(96.dp), contentAlignment = Alignment.Center) {
         Box(
             Modifier.size(96.dp).drawBehind {
-                drawCircle(
+                drawArc(
                     brush = Brush.sweepGradient(listOf(Aurora.Cyan, Aurora.Purple, Aurora.Pink, Aurora.Cyan)),
-                    radius = size.minDimension / 2 - 6.dp.toPx(),
-                    center = Offset(size.width / 2, size.height / 2),
+                    startAngle = -90f,
+                    sweepAngle = 360f * appear.value,
+                    useCenter = false,
+                    topLeft = Offset(6.dp.toPx(), 6.dp.toPx()),
+                    size = androidx.compose.ui.geometry.Size(
+                        size.width - 12.dp.toPx(), size.height - 12.dp.toPx()
+                    ),
                     style = Stroke(width = 7.dp.toPx())
                 )
             }
         )
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("$count", color = Aurora.Text, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
+            Text("${(count * appear.value).toInt()}", color = Aurora.Text, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
             Text("Tracks", color = Aurora.Muted, fontSize = 10.sp)
         }
     }

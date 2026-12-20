@@ -3,6 +3,8 @@ package com.mrmusic.player.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,11 +19,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -46,6 +50,8 @@ import com.mrmusic.player.ui.components.AlbumThumb
 import com.mrmusic.player.ui.components.SectionTitle
 import com.mrmusic.player.ui.components.StatusPill
 import com.mrmusic.player.ui.components.TrackRow
+import com.mrmusic.player.ui.components.enterFromBottom
+import com.mrmusic.player.ui.components.pressClick
 import com.mrmusic.player.ui.theme.Aurora
 
 @Composable
@@ -74,14 +80,21 @@ fun SearchField(query: String, placeholder: String, onQuery: (String) -> Unit, o
 
 @Composable
 fun FilterChip(text: String, active: Boolean, onClick: () -> Unit) {
+    val background by animateColorAsState(
+        if (active) Aurora.Purple.copy(0.28f) else Color.White.copy(0.05f), label = "chipBg"
+    )
+    val borderColor by animateColorAsState(
+        if (active) Aurora.Purple.copy(0.7f) else Aurora.Line, label = "chipBorder"
+    )
+    val textColor by animateColorAsState(if (active) Aurora.Text else Aurora.Muted, label = "chipText")
     Row(
         Modifier
-            .background(if (active) Aurora.Purple.copy(0.28f) else Color.White.copy(0.05f), RoundedCornerShape(50.dp))
-            .border(1.dp, if (active) Aurora.Purple.copy(0.7f) else Aurora.Line, RoundedCornerShape(50.dp))
-            .clickable { onClick() }
+            .background(background, RoundedCornerShape(50.dp))
+            .border(1.dp, borderColor, RoundedCornerShape(50.dp))
+            .pressClick(scaleDown = 0.94f, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 7.dp)
     ) {
-        Text(text, color = if (active) Aurora.Text else Aurora.Muted, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+        Text(text, color = textColor, fontSize = 11.sp, fontWeight = FontWeight.Medium)
     }
 }
 
@@ -177,8 +190,8 @@ fun HomeScreen(state: UiState, vm: MainViewModel) {
             SectionTitle("OFFLINE TRACK MATRIX")
             Spacer(Modifier.height(6.dp))
         }
-        items(filtered, key = { it.id }) { track ->
-            TrackRow(track, isCurrent = state.currentTrack?.id == track.id, onPlay = { vm.play(track) })
+        itemsIndexed(filtered, key = { _, track -> track.id }) { index, track ->
+            TrackRow(track, modifier = Modifier.enterFromBottom(index), isCurrent = state.currentTrack?.id == track.id, onPlay = { vm.play(track) })
         }
         item { Spacer(Modifier.height(24.dp)) }
     }

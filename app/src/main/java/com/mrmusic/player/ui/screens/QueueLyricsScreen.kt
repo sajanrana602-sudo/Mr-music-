@@ -41,6 +41,7 @@ import com.mrmusic.player.ui.components.LiveWaveform
 import com.mrmusic.player.ui.components.SectionTitle
 import com.mrmusic.player.ui.components.StatusPill
 import com.mrmusic.player.ui.components.TopBar
+import com.mrmusic.player.ui.components.enterFromBottom
 import com.mrmusic.player.ui.theme.Aurora
 
 @Composable
@@ -86,12 +87,14 @@ fun QueueLyricsScreen(state: UiState, vm: MainViewModel) {
             Spacer(Modifier.height(8.dp))
         }
         itemsIndexed(queue, key = { _, track -> track.id }) { index, track ->
-            QueueRow(
-                track = track,
-                isCurrent = current?.id == track.id,
-                onPlay = { vm.play(track, queue) },
-                onDrag = { dy -> if (dy > 12f) vm.moveQueue(index, (index + 1).coerceAtMost(queue.lastIndex)) }
-            )
+            Box(Modifier.enterFromBottom(index)) {
+                QueueRow(
+                    track = track,
+                    isCurrent = current?.id == track.id,
+                    onPlay = { vm.play(track, queue) },
+                    onDrag = { dy -> if (dy > 12f) vm.moveQueue(index, (index + 1).coerceAtMost(queue.lastIndex)) }
+                )
+            }
         }
         item {
             Spacer(Modifier.height(72.dp))

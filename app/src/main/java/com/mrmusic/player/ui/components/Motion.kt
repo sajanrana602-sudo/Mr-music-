@@ -9,8 +9,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -25,6 +28,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mrmusic.player.ui.theme.Aurora
 
@@ -119,4 +123,23 @@ fun GlowDot(active: Boolean, modifier: Modifier = Modifier) {
             drawCircle(Aurora.Cyan.copy(alpha = progress), radius = size.minDimension / 3f)
         }
     )
+}
+
+/** Staggered fade + rise entrance for list items; runs once per item when it enters composition. */
+@Composable
+fun Modifier.enterFromBottom(index: Int = 0, distance: Dp = 26.dp): Modifier {
+    var shown by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay((index % 12) * 26L)
+        shown = true
+    }
+    val progress by animateFloatAsState(
+        targetValue = if (shown) 1f else 0f,
+        animationSpec = spring(dampingRatio = 0.86f, stiffness = 360f),
+        label = "enter"
+    )
+    return this.graphicsLayer {
+        alpha = progress
+        translationY = (1f - progress) * distance.toPx()
+    }
 }
