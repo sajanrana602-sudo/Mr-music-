@@ -6,15 +6,18 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import com.mrmusic.player.core.model.Screen
 import com.mrmusic.player.data.health.Slot
 import com.mrmusic.player.ui.components.AssetIcon
@@ -35,9 +38,16 @@ import com.mrmusic.player.ui.theme.AuroraBackdrop
 fun MainRoot(vm: MainViewModel, onPickZip: () -> Unit) {
     val state by vm.state.collectAsState()
 
+    LaunchedEffect(state.snackbar) {
+        if (state.snackbar != null) {
+            delay(2_500L)
+            vm.consumeSnackbar()
+        }
+    }
+
     Box(Modifier.fillMaxSize()) {
         AuroraBackdrop()
-        Column(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().systemBarsPadding()) {
             Box(Modifier.weight(1f)) {
                 when (state.screen) {
                     Screen.HOME -> HomeScreen(state, vm)

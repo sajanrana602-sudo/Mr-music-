@@ -57,7 +57,7 @@ fun NowPlayingScreen(state: UiState, vm: MainViewModel) {
         Spacer(Modifier.height(18.dp))
         OrbitalDisc(track, state.isPlaying, state.settings.visualizer, Modifier.align(Alignment.CenterHorizontally))
         Spacer(Modifier.height(18.dp))
-        Text(track.displayTitle, color = Aurora.Text, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold,
+        Text(track.displayTitle, color = Aurora.Text, fontSize = 22.sp, fontWeight = FontWeight.Bold,
             modifier = Modifier.align(Alignment.CenterHorizontally))
         Text("${track.displayArtist} • ${track.album}", color = Aurora.Muted, fontSize = 13.sp,
             modifier = Modifier.align(Alignment.CenterHorizontally))

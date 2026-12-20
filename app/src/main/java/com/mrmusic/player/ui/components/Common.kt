@@ -5,6 +5,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -123,19 +124,37 @@ fun AssetBackdrop(
 ) {
     val context = LocalContext.current
     val resId = remember(slotKey) { AssetRegistry.find(context, slotKey) }
-    Box(modifier.clip(RoundedCornerShape(corner))) {
-        if (resId != null) {
-            Image(
-                painterResource(resId), contentDescription = null,
-                modifier = Modifier.matchParentSize(), contentScale = ContentScale.FillBounds
-            )
-        } else {
-            Box(
-                Modifier.matchParentSize().background(
-                    Brush.linearGradient(listOf(fallbackAccent.copy(0.16f), Color.White.copy(0.04f))),
-                    RoundedCornerShape(corner)
+    val shape = RoundedCornerShape(corner)
+    Box(modifier.clip(shape)) {
+        when {
+            // Cards use a real Compose glass panel with a thin gradient border (matches the reference).
+            slotKey == Slot.CARD || resId == null -> {
+                Box(
+                    Modifier.matchParentSize()
+                        .background(
+                            Brush.verticalGradient(listOf(Color.White.copy(0.07f), Color.White.copy(0.025f))),
+                            shape
+                        )
+                        .border(
+                            1.dp,
+                            Brush.linearGradient(listOf(fallbackAccent.copy(0.42f), Color.White.copy(0.09f))),
+                            shape
+                        )
                 )
-            )
+            }
+            else -> {
+                Image(
+                    painterResource(resId), contentDescription = null,
+                    modifier = Modifier.matchParentSize(), contentScale = ContentScale.FillBounds
+                )
+                Box(
+                    Modifier.matchParentSize().border(
+                        1.dp,
+                        Brush.linearGradient(listOf(fallbackAccent.copy(0.35f), Color.White.copy(0.07f))),
+                        shape
+                    )
+                )
+            }
         }
         content()
     }
@@ -144,7 +163,7 @@ fun AssetBackdrop(
 @Composable
 fun SectionTitle(text: String, trailing: @Composable (() -> Unit)? = null) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(text, color = Aurora.Muted, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+        Text(text, color = Aurora.Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
         Spacer(Modifier.weight(1f))
         trailing?.invoke()
     }
@@ -353,8 +372,48 @@ fun TransportPod(
 
 @Composable
 fun GlassSwitch(checked: Boolean, onChecked: (Boolean) -> Unit) {
-    AssetIcon(if (checked) Slot.SWITCH_ON else Slot.SWITCH_OFF,
-        Modifier.clickable { onChecked(!checked) }.size(50.dp, 29.dp), Color.White)
+    AssetIcon(
+        if (checked) Slot.SWITCH_ON else Slot.SWITCH_OFF,
+        Modifier.clickable { onChecked(!checked) }.size(42.dp, 24.dp),
+        if (checked) Aurora.Cyan else Color.White.copy(0.6f)
+    )
+}
+
+@Composable
+fun ThinSlider(
+    value: Float,
+    onValueChange: (Float) -> Unit,
+    range: ClosedFloatingPointRange<Float> = 1f..50f
+) {
+    val progress = ((value - range.start) / (range.endInclusive - range.start)).coerceIn(0f, 1f)
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(26.dp)
+            .pointerInput(range, onValueChange) {
+                fun update(x: Float) {
+                    val fraction = (x / size.width.toFloat()).coerceIn(0f, 1f)
+                    onValueChange(range.start + fraction * (range.endInclusive - range.start))
+                }
+                detectTapGestures { update(it.x) }
+                detectHorizontalDragGestures { change, _ ->
+                    change.consume()
+                    update(change.position.x)
+                }
+            }
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            val y = size.height / 2f
+            val thumbX = progress * size.width
+            drawLine(Aurora.Line, Offset(0f, y), Offset(size.width, y), 4.dp.toPx())
+            drawLine(
+                Brush.linearGradient(listOf(Aurora.Purple, Aurora.Cyan)),
+                Offset(0f, y), Offset(thumbX, y), 4.dp.toPx()
+            )
+            drawCircle(Aurora.Cyan.copy(0.22f), radius = 11.dp.toPx(), center = Offset(thumbX, y))
+            drawCircle(Aurora.Text, radius = 5.dp.toPx(), center = Offset(thumbX, y))
+        }
+    }
 }
 
 @Composable

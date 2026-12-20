@@ -1,33 +1,30 @@
 package com.mrmusic.player.ui.theme
 
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.mrmusic.player.data.health.AssetRegistry
+import com.mrmusic.player.data.health.Slot
 
 object Aurora {
     val Background = Color(0xFF05060E)
@@ -59,59 +56,60 @@ fun MrMusicTheme(content: @Composable () -> Unit) {
     ) { content() }
 }
 
+/** Static, pre-rendered backdrop: no blur/animation, so scrolling stays smooth. */
 @Composable
 fun AuroraBackdrop() {
-    val transition = rememberInfiniteTransition(label = "aurora")
-    val drift by transition.animateFloat(
-        initialValue = 0f, targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(16_000), RepeatMode.Reverse), label = "drift"
-    )
-    Box(Modifier.fillMaxSize().background(Aurora.Background))
-    Box(
-        Modifier
-            .offset(x = (-70).dp + (drift * 90).dp, y = (-120).dp)
-            .size(380.dp)
-            .clip(CircleShape)
-            .background(Brush.radialGradient(listOf(Aurora.Purple.copy(0.46f), Color.Transparent)))
-            .blur(100.dp)
-    )
-    Box(
-        Modifier
-            .offset(x = 170.dp - (drift * 70).dp, y = 90.dp)
-            .size(340.dp)
-            .clip(CircleShape)
-            .background(Brush.radialGradient(listOf(Aurora.Pink.copy(0.34f), Color.Transparent)))
-            .blur(110.dp)
-    )
-    Box(
-        Modifier
-            .offset(x = (-160).dp, y = 420.dp)
-            .size(360.dp)
-            .clip(CircleShape)
-            .background(Brush.radialGradient(listOf(Aurora.Cyan.copy(0.26f), Color.Transparent)))
-            .blur(110.dp)
-    )
+    val context = LocalContext.current
+    val backgroundRes = remember { AssetRegistry.find(context, Slot.BG) }
+    Box(Modifier.fillMaxSize().background(Aurora.Background)) {
+        if (backgroundRes != null) {
+            Image(
+                painter = painterResource(backgroundRes),
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+                alpha = 0.72f
+            )
+        } else {
+            Box(
+                Modifier
+                    .background(
+                        Brush.radialGradient(
+                            listOf(Aurora.Purple.copy(0.28f), Color.Transparent)
+                        ), CircleShape
+                    )
+                    .fillMaxSize(0.8f)
+            )
+        }
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(
+                    listOf(Color.Transparent, Aurora.Background.copy(0.55f))
+                )
+            )
+        )
+    }
 }
 
+/** Thin, gradient-bordered glass panel matching the reference cards. */
 @Composable
 fun GlassCard(
     modifier: Modifier = Modifier,
     accent: Color = Aurora.Cyan,
-    corner: Dp = 20.dp,
-    padding: Dp = 16.dp,
+    corner: Dp = 18.dp,
+    padding: Dp = 14.dp,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val shape = RoundedCornerShape(corner)
     Column(
         modifier
             .background(
-                Brush.linearGradient(
-                    listOf(Color.White.copy(0.10f), Color.White.copy(0.035f))
-                ), shape
+                Brush.verticalGradient(listOf(Color.White.copy(0.07f), Color.White.copy(0.025f))),
+                shape
             )
             .border(
                 1.dp,
-                Brush.linearGradient(listOf(accent.copy(0.48f), Color.White.copy(0.07f))),
+                Brush.linearGradient(listOf(accent.copy(0.45f), Color.White.copy(0.09f))),
                 shape
             )
             .padding(padding),
@@ -130,8 +128,11 @@ fun GlassBox(
     val shape = RoundedCornerShape(corner)
     Box(
         modifier
-            .background(Brush.linearGradient(listOf(Color.White.copy(0.09f), Color.White.copy(0.03f))), shape)
-            .border(1.dp, Brush.linearGradient(listOf(accent.copy(0.35f), Color.White.copy(0.06f))), shape)
+            .background(
+                Brush.verticalGradient(listOf(Color.White.copy(0.07f), Color.White.copy(0.025f))),
+                shape
+            )
+            .border(1.dp, Brush.linearGradient(listOf(accent.copy(0.35f), Color.White.copy(0.07f))), shape)
             .padding(padding)
     ) {
         content()

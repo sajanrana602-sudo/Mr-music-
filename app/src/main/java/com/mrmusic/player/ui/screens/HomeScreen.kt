@@ -102,14 +102,14 @@ fun HomeScreen(state: UiState, vm: MainViewModel) {
     ) {
         item {
             Spacer(Modifier.height(18.dp))
-            Text("MR MUSIC // OFFLINE MUSIC", color = Aurora.Text, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+            Text("MR MUSIC // OFFLINE MUSIC", color = Aurora.Text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
             StatusPill("LOCAL ZIP ACTIVE · ${Fmt.bytes(size)}")
             Spacer(Modifier.height(20.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Welcome back,", color = Aurora.Muted, fontSize = 14.sp)
-                    Text(state.settings.profileName, color = Aurora.Text, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                    Text(state.settings.profileName, color = Aurora.Text, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 }
                 AssetBackdrop(Slot.AVATAR, Modifier.size(46.dp)) {}
             }

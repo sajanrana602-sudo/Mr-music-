@@ -65,7 +65,7 @@ fun SearchScreen(state: UiState, vm: MainViewModel) {
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         item {
             Spacer(Modifier.height(18.dp))
-            Text("SEARCH ARCHIVE", color = Aurora.Text, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+            Text("SEARCH ARCHIVE", color = Aurora.Text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
             Text("Query ${state.tracks.size} offline tracks inside bundle.zip", color = Aurora.Muted, fontSize = 12.sp)
             Spacer(Modifier.height(16.dp))
             SearchField(query, "Search title, artist, album, format…", { vm.setQuery(it) }, {})

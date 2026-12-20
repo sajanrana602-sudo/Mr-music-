@@ -17,8 +17,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -41,6 +39,7 @@ import com.mrmusic.player.ui.components.GlassSwitch
 import com.mrmusic.player.ui.components.SectionTitle
 import com.mrmusic.player.ui.components.SettingRow
 import com.mrmusic.player.ui.components.StatusPill
+import com.mrmusic.player.ui.components.ThinSlider
 import com.mrmusic.player.ui.theme.Aurora
 
 @Composable
@@ -51,7 +50,7 @@ fun SettingsScreen(state: UiState, vm: MainViewModel, onPickZip: () -> Unit) {
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         item {
             Spacer(Modifier.height(18.dp))
-            Text("SYSTEM SETTINGS", color = Aurora.Text, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+            Text("SYSTEM SETTINGS", color = Aurora.Text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
             Text("Mr Music Engine • Version ${vm.versionName()} (Offline)", color = Aurora.Muted, fontSize = 12.sp)
             Spacer(Modifier.height(18.dp))
             AssetBackdrop(Slot.CARD, Modifier.fillMaxWidth()) {
@@ -83,13 +82,10 @@ fun SettingsScreen(state: UiState, vm: MainViewModel, onPickZip: () -> Unit) {
                     Column(Modifier.padding(vertical = 8.dp)) {
                         Text("LRU Temp Cache Limit", color = Aurora.Text, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                         Text("${settings.cacheLimitMb} MB • ${state.archive.cachedTrackCount} track max cached", color = Aurora.Muted, fontSize = 11.sp)
-                        Slider(
+                        ThinSlider(
                             value = settings.cacheLimitMb.toFloat(),
                             onValueChange = { vm.setCacheLimit(it.toInt().coerceIn(1, 50)) },
-                            valueRange = 1f..50f, steps = 9,
-                            colors = SliderDefaults.colors(
-                                thumbColor = Aurora.Cyan, activeTrackColor = Aurora.Purple, inactiveTrackColor = Aurora.Line
-                            )
+                            range = 1f..50f
                         )
                         Text("${Fmt.bytes(state.archive.cacheBytes)} used", color = Aurora.Muted, fontSize = 10.sp)
                     }

@@ -52,7 +52,7 @@ fun ArchiveMatrixScreen(state: UiState, vm: MainViewModel, onPickZip: () -> Unit
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         item {
             Spacer(Modifier.height(18.dp))
-            Text("ZIP ARCHIVE MATRIX", color = Aurora.Text, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+            Text("ZIP ARCHIVE MATRIX", color = Aurora.Text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
             Text("Manage offline audio bundle", color = Aurora.Muted, fontSize = 12.sp)
             Spacer(Modifier.height(10.dp))
             StatusPill("STATUS: ${archive.status.uppercase()}", Aurora.Purple)
