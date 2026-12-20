@@ -38,6 +38,9 @@ enum class Screen { HOME, SEARCH, NOW_PLAYING, QUEUE, MATRIX, SETTINGS }
 enum class HomeFilter { ALL, ARTISTS, ALBUMS, GENRE }
 enum class SearchFilter { ALL, TRACKS, ARTISTS, ALBUMS, FORMAT }
 
+/** Owner of the GitHub repo that publishes APK releases; used by the in-app updater. */
+const val DEFAULT_GITHUB_OWNER = "sajanrana602-sudo"
+
 data class AppSettings(
     val profileName: String = "Rahul",
     val autoIndex: Boolean = true,
@@ -49,7 +52,7 @@ data class AppSettings(
     val theme: String = "Prismatic Cosmic Aurora",
     val visualizer: Boolean = true,
     val lyricsEnabled: Boolean = true,
-    val githubOwner: String = "sajanrana602-sudo",
+    val githubOwner: String = DEFAULT_GITHUB_OWNER,
     val snoozedVersion: String = "",
     val lastFmApiKey: String = ""
 )

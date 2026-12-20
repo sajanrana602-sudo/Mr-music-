@@ -2,6 +2,7 @@ package com.mrmusic.player.data.repository
 
 import android.content.Context
 import com.mrmusic.player.core.model.AppSettings
+import com.mrmusic.player.core.model.DEFAULT_GITHUB_OWNER
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -22,13 +23,12 @@ class SettingsRepository(context: Context) {
         theme = prefs.getString("theme", "Prismatic Cosmic Aurora") ?: "Prismatic Cosmic Aurora",
         visualizer = prefs.getBoolean("visualizer", true),
         lyricsEnabled = prefs.getBoolean("lyricsEnabled", true),
-        githubOwner = prefs.getString("githubOwner", "sajanrana602-sudo") ?: "sajanrana602-sudo",
+        githubOwner = sanitizeOwner(prefs.getString("githubOwner", DEFAULT_GITHUB_OWNER)),
         snoozedVersion = prefs.getString("snoozedVersion", "") ?: "",
         lastFmApiKey = prefs.getString("lastFmApiKey", "") ?: ""
     )
 
-    fun update(block: (AppSettings) -> AppSettings) {
-        val next = block(_settings.value)
+    fun update(block: (AppSettings) -> AppSettings) {        val next = block(_settings.value)
         prefs.edit().apply {
             putString("profileName", next.profileName)
             putBoolean("autoIndex", next.autoIndex)
@@ -50,6 +50,11 @@ class SettingsRepository(context: Context) {
 
     fun markPlacementConfirmed() = prefs.edit().putBoolean("placementConfirmed", true).apply()
     fun placementConfirmed(): Boolean = prefs.getBoolean("placementConfirmed", false)
+
+    private fun sanitizeOwner(raw: String?): String {
+        val cleaned = (raw ?: "").trim().removePrefix("@").removeSuffix("/").substringBefore(" ")
+        return if (cleaned.matches(Regex("[A-Za-z0-9-]+"))) cleaned else DEFAULT_GITHUB_OWNER
+    }
 
     /** Play counts power the "Top Played" shortcut; stored as id=count pairs. */
     fun playCounts(): Map<String, Int> = (prefs.getString("playCounts", "") ?: "")

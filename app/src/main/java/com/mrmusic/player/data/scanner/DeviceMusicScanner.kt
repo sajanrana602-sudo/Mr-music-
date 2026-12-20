@@ -58,6 +58,9 @@ class DeviceMusicScanner(private val context: Context) {
                     val uri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, mediaId)
                     val title = cursor.getString(titleCol).orEmpty().ifBlank { "Track $mediaId" }
                     val mime = cursor.getString(mimeCol).orEmpty()
+                    // Only keep formats Media3 can actually decode; exotic recorder/WhatsApp containers
+                    // (AMR, 3GP, MIDI...) used to fail at play time with a container error.
+                    if (!isPlayableMime(mime)) continue
                     result += Track(
                         id = id,
                         entryName = title,
@@ -95,6 +98,13 @@ class DeviceMusicScanner(private val context: Context) {
         } catch (_: Exception) {
             null
         }
+    }
+
+    private fun isPlayableMime(mime: String): Boolean {
+        val m = mime.lowercase()
+        if (m.isBlank()) return true // unknown mime: let ExoPlayer sniff it
+        return listOf("mpeg", "mp3", "mp4", "m4a", "aac", "flac", "ogg", "opus", "wav", "webm")
+            .any { m.contains(it) }
     }
 
     private fun codecOfMime(mime: String): String = when {

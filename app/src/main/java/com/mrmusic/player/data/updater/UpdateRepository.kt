@@ -33,6 +33,8 @@ class UpdateRepository(
     suspend fun check(): UpdateInfo = withContext(Dispatchers.IO) {
         val owner = settings.settings.value.githubOwner.trim()
             .removePrefix("@").removeSuffix("/").substringBefore(" ")
+            .takeIf { it.matches(Regex("[A-Za-z0-9-]+")) }
+            ?: com.mrmusic.player.core.model.DEFAULT_GITHUB_OWNER
         if (owner.isBlank()) {
             return@withContext UpdateInfo(error = "Set the GitHub owner in Settings → App Updates first.")
         }

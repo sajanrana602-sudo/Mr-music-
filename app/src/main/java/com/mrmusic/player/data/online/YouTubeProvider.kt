@@ -67,20 +67,26 @@ class YouTubeProvider(private val client: OkHttpClient) {
         }
     }
 
-    /** Trending kiosk: the newest/popular songs shown before the user searches anything. */
+    /** Trending music kiosk: the newest/popular songs shown before the user searches anything. */
     suspend fun latest(loadMore: Boolean): OnlinePage = withContext(Dispatchers.IO) {
         try {
             ensureInit()
             if (trendingExtractor == null) {
                 @Suppress("UNCHECKED_CAST")
-                trendingExtractor = ServiceList.YouTube.kioskList.defaultKioskExtractor as KioskExtractor<StreamInfoItem>
+                trendingExtractor = ServiceList.YouTube.kioskList
+                    .getExtractorById("trending_music", null) as KioskExtractor<StreamInfoItem>
                 trendingExtractor?.fetchPage()
                 trendingNext = null
             }
             val extractor = trendingExtractor ?: return@withContext OnlinePage()
             val page = if (loadMore && trendingNext != null) extractor.getPage(trendingNext) else extractor.initialPage
             trendingNext = page.nextPage
-            OnlinePage(page.items.filterIsInstance<StreamInfoItem>().map(::toOnlineTrack), trendingNext != null)
+            OnlinePage(
+                page.items.filterIsInstance<StreamInfoItem>()
+                    .filter { it.duration > 0 && it.duration < 3600 }
+                    .map(::toOnlineTrack),
+                trendingNext != null
+            )
         } catch (_: Exception) {
             OnlinePage()
         }

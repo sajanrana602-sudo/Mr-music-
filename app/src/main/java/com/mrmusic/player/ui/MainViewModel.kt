@@ -110,11 +110,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
                 override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
                     pendingPlay = null
+                    // Skip the broken entry instead of stalling the whole queue.
+                    val ctl = controller
+                    val canSkip = ctl != null && ctl.hasNextMediaItem()
                     _state.update {
                         it.copy(
                             isPlaying = false,
-                            snackbar = "Playback error (${error.errorCodeName}): ${error.message ?: "unknown"}"
+                            snackbar = if (canSkip)
+                                "Skipped unplayable track (${error.errorCodeName})"
+                            else
+                                "Playback error (${error.errorCodeName}): ${error.message ?: "unknown"}"
                         )
+                    }
+                    if (canSkip) {
+                        ctl?.seekToNextMediaItem()
+                        ctl?.play()
                     }
                 }
             })

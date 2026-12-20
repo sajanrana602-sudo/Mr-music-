@@ -71,7 +71,15 @@ class DiagReceiver : BroadcastReceiver() {
             } catch (t: Throwable) {
                 out.appendLine("extractFail=$t")
             }
-            out.appendLine("exoLocal=${testPlayer(context, container.dataSourceFactory, track)}")
+            out.appendLine("exoLocal=${testPlayer(context, container.dataSourceFactory, zipUri(track))}")
+        }
+
+        out.appendLine("devPerm=${container.deviceScanner.hasPermission()}")
+        val devTracks = runCatching { container.deviceScanner.scan() }.getOrDefault(emptyList())
+        out.appendLine("devCount=${devTracks.size}")
+        devTracks.firstOrNull { !it.localUri.isNullOrBlank() }?.let { dev ->
+            out.appendLine("devFirst=${dev.codec} ${dev.displayTitle}")
+            out.appendLine("devExo=${testPlayer(context, container.dataSourceFactory, android.net.Uri.parse(dev.localUri))}")
         }
 
         val http = OkHttpClient.Builder().callTimeout(40, TimeUnit.SECONDS).build()
@@ -81,7 +89,10 @@ class DiagReceiver : BroadcastReceiver() {
         ytPage.tracks.firstOrNull()?.let { t ->
             val stream = yt.resolve(t)
             out.appendLine("ytResolve=${stream?.url?.take(90)}")
-            if (stream != null) out.appendLine("ytHead=${head(http, stream.url)}")
+            if (stream != null) {
+                out.appendLine("ytHead=${head(http, stream.url)}")
+                out.appendLine("ytExo=${testPlayer(context, container.dataSourceFactory, android.net.Uri.parse(stream.url), stream.mime)}")
+            }
         }
         val js = JioSaavnProvider(http)
         val jsPage = js.search("kesariya", 1)
@@ -89,9 +100,17 @@ class DiagReceiver : BroadcastReceiver() {
         jsPage.tracks.firstOrNull()?.let { t ->
             val stream = js.resolve(t)
             out.appendLine("jsResolve=${stream?.url?.take(90)}")
-            if (stream != null) out.appendLine("jsHead=${head(http, stream.url)}")
+            if (stream != null) {
+                out.appendLine("jsHead=${head(http, stream.url)}")
+                out.appendLine("jsExo=${testPlayer(context, container.dataSourceFactory, android.net.Uri.parse(stream.url), stream.mime)}")
+            }
         }
     }
+
+    private fun zipUri(track: Track): android.net.Uri = "mrmusic://track/${track.id}".toUri().buildUpon()
+        .appendQueryParameter("entry", URLEncoder.encode(track.entryName, "UTF-8"))
+        .appendQueryParameter("id", track.id)
+        .build()
 
     private fun head(client: OkHttpClient, url: String): String = try {
         val request = Request.Builder()
@@ -106,17 +125,18 @@ class DiagReceiver : BroadcastReceiver() {
         "fail=$t"
     }
 
-    private suspend fun testPlayer(context: Context, factory: DataSource.Factory, track: Track): String {
+    private suspend fun testPlayer(
+        context: Context,
+        factory: DataSource.Factory,
+        uri: android.net.Uri,
+        mime: String? = null
+    ): String {
         val done = CompletableDeferred<String>()
         withContext(Dispatchers.Main) {
             val player = ExoPlayer.Builder(context)
                 .setMediaSourceFactory(DefaultMediaSourceFactory(factory, DefaultExtractorsFactory()))
                 .build()
-            val uri = "mrmusic://track/${track.id}".toUri().buildUpon()
-                .appendQueryParameter("entry", URLEncoder.encode(track.entryName, "UTF-8"))
-                .appendQueryParameter("id", track.id)
-                .build()
-            player.setMediaItem(MediaItem.fromUri(uri))
+            player.setMediaItem(MediaItem.Builder().setUri(uri).apply { if (mime != null) setMimeType(mime) }.build())
             player.addListener(object : Player.Listener {
                 override fun onPlaybackStateChanged(state: Int) {
                     if (state == Player.STATE_READY) {
