@@ -72,12 +72,14 @@ fun NowPlayingScreen(state: UiState, vm: MainViewModel) {
             onShuffle = { vm.toggleShuffle() }, onRepeat = { vm.cycleRepeat() }
         )
         Spacer(Modifier.height(18.dp))
-        AssetBackdrop(Slot.LYRICS, Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp)) {
-                LiveLyricsPreview(vm, track, state.isPlaying)
+        if (state.settings.lyricsEnabled) {
+            AssetBackdrop(Slot.LYRICS, Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp)) {
+                    LiveLyricsPreview(vm, track, state.isPlaying && state.settings.visualizer)
+                }
             }
+            Spacer(Modifier.height(18.dp))
         }
-        Spacer(Modifier.height(18.dp))
         state.artistInfo?.let { info ->
             AssetBackdrop(Slot.CARD, Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp)) {
@@ -99,7 +101,7 @@ fun NowPlayingScreen(state: UiState, vm: MainViewModel) {
             Spacer(Modifier.height(16.dp))
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            AssetIcon(Slot.CAST, Modifier.clickable { vm.setScreen(Screen.MATRIX) }.size(24.dp), Aurora.Muted)
+            AssetIcon(Slot.ADD, Modifier.clickable { vm.downloadCurrent() }.size(24.dp), Aurora.Muted)
             Spacer(Modifier.weight(1f))
             if (track.source == "ONLINE") {
                 AssetIcon(Slot.ADD, Modifier.clickable { vm.downloadCurrent() }.size(24.dp), Aurora.Cyan)

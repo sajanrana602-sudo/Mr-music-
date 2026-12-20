@@ -45,6 +45,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** Playback position kept out of UiState so only the seek bar / lyrics recompose on each tick. */
     val position = _position.asStateFlow()
     private var controller: MediaController? = null
+    private var connecting = false
+    private var connectAttempts = 0
+    private var pendingPlay: (() -> Unit)? = null
 
     init {
         viewModelScope.launch {
@@ -64,7 +67,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             container.settings.settings.collect { settings -> _state.update { it.copy(settings = settings) } }
         }
         connectController()
+        loadLatestOnline()
         viewModelScope.launch { refreshHealth() }
+        viewModelScope.launch { searchOnline("") }
         if (!container.settings.placementConfirmed()) _state.update { it.copy(showPlacementDialog = true) }
         viewModelScope.launch {
             while (isActive) {
@@ -81,10 +86,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun connectController() {
+        if (connecting || controller != null) return
+        connecting = true
+        connectAttempts++
         val context = getApplication<Application>()
         val token = SessionToken(context, ComponentName(context, PlaybackService::class.java))
         val future = MediaController.Builder(context, token).buildAsync()
         future.addListener({
+            connecting = false
             controller = try {
                 future.get()
             } catch (_: Exception) {
@@ -98,8 +107,27 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 override fun onPlaybackStateChanged(state: Int) {
                     if (state == Player.STATE_ENDED) _state.update { it.copy(isPlaying = false) }
                 }
+
+                override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                    pendingPlay = null
+                    _state.update {
+                        it.copy(
+                            isPlaying = false,
+                            snackbar = "Playback error (${error.errorCodeName}): ${error.message ?: "unknown"}"
+                        )
+                    }
+                }
             })
-            syncPlayerState()
+            if (controller != null) {
+                syncPlayerState()
+                pendingPlay?.invoke()
+                pendingPlay = null
+            } else if (connectAttempts < 5) {
+                viewModelScope.launch {
+                    delay(800L)
+                    connectController()
+                }
+            }
         }, MoreExecutors.directExecutor())
     }
 
@@ -157,6 +185,49 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             .build()
     }
 
+    fun openTrackMenu(track: Track) = _state.update { it.copy(trackMenu = track) }
+    fun closeTrackMenu() = _state.update { it.copy(trackMenu = null) }
+
+    fun playNext(track: Track) {
+        val ctl = controller ?: return
+        val index = (ctl.currentMediaItemIndex + 1).coerceIn(0, ctl.mediaItemCount)
+        ctl.addMediaItem(index, mediaItemFor(track))
+        snack("Playing next: ${track.displayTitle}")
+    }
+
+    fun addToQueue(track: Track) {
+        val ctl = controller ?: return
+        ctl.addMediaItem(mediaItemFor(track))
+        _state.update { it.copy(queue = it.queue + track) }
+        snack("Added to queue: ${track.displayTitle}")
+    }
+
+    fun playRandom() {
+        val shuffled = _state.value.tracks.shuffled()
+        shuffled.firstOrNull()?.let { play(it, shuffled) }
+    }
+
+    fun playRecentlyCached() {
+        val newest = container.extraction.directory.listFiles()?.filter { it.isFile }?.maxByOrNull { it.lastModified() }
+        val id = newest?.name?.substringBefore('.')
+        val track = _state.value.tracks.firstOrNull { it.id == id }
+        if (track != null) play(track) else snack("Nothing cached yet")
+    }
+
+    fun playTopPlayed() {
+        val counts = container.settings.playCounts()
+        val best = _state.value.tracks.maxByOrNull { counts[it.id] ?: 0 }
+        if (best != null) play(best) else snack("No tracks yet")
+    }
+
+    fun cycleTheme(current: String): String {
+        val names = com.mrmusic.player.ui.theme.AppThemes.map { it.name }
+        val next = names[(names.indexOf(current).coerceAtLeast(0) + 1) % names.size]
+        updateSettings { it.copy(theme = next) }
+        snack("Theme: $next")
+        return next
+    }
+
     private fun updateAccent(track: Track?) {
         val path = track?.thumbnailPath ?: return
         viewModelScope.launch(Dispatchers.IO) {
@@ -181,6 +252,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         ctl.setMediaItems(mediaItems(queue), index, 0L)
         ctl.prepare()
         ctl.play()
+        container.settings.incrementPlay(track.id)
         _state.update { it.copy(queue = queue, currentTrack = track, accentTrackId = track.id) }
         updateAccent(track)
     }
@@ -205,22 +277,67 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private var onlineIndex: Int = -1
     private val onlineById = mutableMapOf<String, com.mrmusic.player.core.model.OnlineTrack>()
 
-    fun searchOnline(query: String) {
+    fun searchOnline(query: String, loadMore: Boolean = false) {
+        if (loadMore) {
+            loadMoreOnline()
+            return
+        }
         _state.update { it.copy(onlineQuery = query) }
         onlineSearchJob?.cancel()
         if (query.isBlank()) {
-            _state.update { it.copy(onlineResults = emptyList(), isOnlineSearching = false, onlineError = null) }
+            _state.update { it.copy(onlineResults = emptyList(), isOnlineSearching = false, onlineError = null, onlineHasMore = true) }
+            loadLatestOnline()
             return
         }
         onlineSearchJob = viewModelScope.launch {
             delay(450)
-            _state.update { it.copy(isOnlineSearching = true, onlineError = null) }
-            val results = container.online.search(query, _state.value.onlineSource)
+            _state.update { it.copy(isOnlineSearching = true, onlineError = null, onlineHasMore = true) }
+            val page = container.online.search(query, _state.value.onlineSource, loadMore = false)
             _state.update {
                 it.copy(
-                    onlineResults = results,
+                    onlineResults = page.tracks,
+                    onlineHasMore = page.hasMore,
                     isOnlineSearching = false,
-                    onlineError = if (results.isEmpty()) "No online results — check connection or source." else null
+                    onlineError = if (page.tracks.isEmpty()) "No online results — check connection or source." else null
+                )
+            }
+        }
+    }
+
+    /** Preloads the newest songs so the home/search feed is never empty before a search. */
+    fun loadLatestOnline() {
+        if (_state.value.isOnlineSearching || _state.value.isLoadingMore) return
+        viewModelScope.launch {
+            _state.update { it.copy(isOnlineSearching = it.onlineResults.isEmpty(), onlineError = null) }
+            val page = container.online.latest(_state.value.onlineSource, loadMore = false)
+            _state.update {
+                it.copy(
+                    onlineResults = page.tracks,
+                    onlineHasMore = page.hasMore,
+                    isOnlineSearching = false,
+                    onlineError = if (page.tracks.isEmpty()) "Offline or provider unavailable." else null
+                )
+            }
+        }
+    }
+
+    /** Appends the next page; called by the endless scroll at the end of any list. */
+    fun loadMoreOnline() {
+        if (_state.value.isLoadingMore || !_state.value.onlineHasMore) return
+        viewModelScope.launch {
+            _state.update { it.copy(isLoadingMore = true) }
+            val query = _state.value.onlineQuery
+            val page = if (query.isBlank()) {
+                container.online.latest(_state.value.onlineSource, loadMore = true)
+            } else {
+                container.online.search(query, _state.value.onlineSource, loadMore = true)
+            }
+            _state.update {
+                val known = it.onlineResults.mapTo(HashSet()) { track -> track.id }
+                it.copy(
+                    onlineResults = it.onlineResults + page.tracks.filterNot { track -> track.id in known },
+                    onlineHasMore = page.hasMore,
+                    isLoadingMore = false
                 )
             }
         }
@@ -231,7 +348,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         searchOnline(_state.value.onlineQuery)
     }
 
-    fun setOnlineMode(enabled: Boolean) = _state.update { it.copy(onlineMode = enabled) }
+    fun setOnlineMode(enabled: Boolean) = _state.update { it.copy(screen = Screen.SEARCH) }
 
     fun playOnline(track: com.mrmusic.player.core.model.OnlineTrack) = viewModelScope.launch {
         val ctl = controller

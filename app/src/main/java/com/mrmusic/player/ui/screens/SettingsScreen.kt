@@ -1,5 +1,7 @@
 package com.mrmusic.player.ui.screens
 
+import android.content.Intent
+import android.media.audiofx.AudioEffect
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -25,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -45,6 +48,7 @@ import com.mrmusic.player.ui.theme.Aurora
 @Composable
 fun SettingsScreen(state: UiState, vm: MainViewModel, onPickZip: () -> Unit, onScanDevice: () -> Unit) {
     val settings = state.settings
+    val context = LocalContext.current
     var showHealth by remember { mutableStateOf(false) }
 
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
@@ -148,9 +152,20 @@ fun SettingsScreen(state: UiState, vm: MainViewModel, onPickZip: () -> Unit, onS
                         GlassSwitch(settings.media3Session) { vm.updateSettings { s -> s.copy(media3Session = it) } }
                     })
                     Divider()
-                    SettingRow("Equalizer & Spatial Audio", "3D soundfield & bass boost", trailing = {
+                    SettingRow("Equalizer & Spatial Audio", "Open system audio effects for this device", trailing = {
                         Box(Modifier.background(Aurora.Purple.copy(0.2f), RoundedCornerShape(50.dp))
-                            .clickable { vm.updateSettings { s -> s.copy(equalizer = !s.equalizer) } }
+                            .clickable {
+                                val opened = runCatching {
+                                    context.startActivity(
+                                        Intent(AudioEffect.ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL)
+                                            .putExtra(AudioEffect.EXTRA_AUDIO_SESSION, 0)
+                                            .putExtra(AudioEffect.EXTRA_PACKAGE_NAME, context.packageName)
+                                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    )
+                                }.isSuccess
+                                if (opened) vm.updateSettings { s -> s.copy(equalizer = true) }
+                                else vm.updateSettings { s -> s.copy(equalizer = !s.equalizer) }
+                            }
                             .padding(horizontal = 12.dp, vertical = 6.dp)) {
                             Text(if (settings.equalizer) "ON" else "CONFIGURE", color = Aurora.Text, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                         }
@@ -164,9 +179,7 @@ fun SettingsScreen(state: UiState, vm: MainViewModel, onPickZip: () -> Unit, onS
                 Column(Modifier.padding(14.dp)) {
                     SettingRow("Theme Aesthetic", settings.theme, trailing = {
                         AssetIcon(Slot.CHEVRON, Modifier.size(20.dp), Aurora.Muted)
-                    }, onClick = {
-                        vm.updateSettings { s -> s.copy(theme = if (s.theme == "Prismatic Cosmic Aurora") "Midnight Violet" else "Prismatic Cosmic Aurora") }
-                    })
+                    }, onClick = { vm.cycleTheme(settings.theme) })
                     Divider()
                     SettingRow("Live Audio Visualizer", "Particle & wave animations", trailing = {
                         GlassSwitch(settings.visualizer) { vm.updateSettings { s -> s.copy(visualizer = it) } }
@@ -212,7 +225,7 @@ fun SettingsScreen(state: UiState, vm: MainViewModel, onPickZip: () -> Unit, onS
                     OutlinedTextField(
                         value = settings.githubOwner,
                         onValueChange = { vm.updateSettings { s -> s.copy(githubOwner = it, snoozedVersion = "") } },
-                        label = { Text("GitHub owner (repo: mr-music)", fontSize = 11.sp) },
+                        label = { Text("GitHub owner (repo: Mr-music-)", fontSize = 11.sp) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
                         colors = OutlinedTextFieldDefaults.colors(

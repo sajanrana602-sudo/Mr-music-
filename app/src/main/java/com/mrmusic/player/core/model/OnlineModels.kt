@@ -18,6 +18,9 @@ data class OnlineTrack(
 
 data class StreamSource(val url: String, val mime: String = "audio/mp4")
 
+/** One page of online results plus whether another page can be loaded. */
+data class OnlinePage(val tracks: List<OnlineTrack> = emptyList(), val hasMore: Boolean = false)
+
 data class ArtistInfo(
     val name: String,
     val bio: String,

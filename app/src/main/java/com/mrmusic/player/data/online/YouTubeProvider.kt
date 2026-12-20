@@ -1,5 +1,6 @@
 package com.mrmusic.player.data.online
 
+import com.mrmusic.player.core.model.OnlinePage
 import com.mrmusic.player.core.model.OnlineTrack
 import com.mrmusic.player.core.model.StreamSource
 import kotlinx.coroutines.Dispatchers
@@ -9,23 +10,34 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.schabi.newpipe.extractor.NewPipe
+import org.schabi.newpipe.extractor.Page
 import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.downloader.Downloader
 import org.schabi.newpipe.extractor.downloader.Request as NpRequest
 import org.schabi.newpipe.extractor.downloader.Response as NpResponse
 import org.schabi.newpipe.extractor.exceptions.ReCaptchaException
+import org.schabi.newpipe.extractor.kiosk.KioskExtractor
+import org.schabi.newpipe.extractor.search.SearchExtractor
 import org.schabi.newpipe.extractor.stream.StreamInfo
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import java.io.IOException
 
 /**
  * YouTube / YouTube Music through NewPipeExtractor (GPL-3.0, same as this app).
- * Extractor work is slow and brittle by nature, so every failure degrades to an empty result.
+ * Extractor work is slow and brittle by nature, so every failure degrades to an empty page.
+ * Paging keeps one extractor per query so "load more" never repeats page one.
  */
 class YouTubeProvider(private val client: OkHttpClient) {
 
     @Volatile
     private var initialized = false
+
+    private var searchExtractor: SearchExtractor? = null
+    private var searchQuery: String? = null
+    private var searchNext: Page? = null
+
+    private var trendingExtractor: KioskExtractor<StreamInfoItem>? = null
+    private var trendingNext: Page? = null
 
     private fun ensureInit() {
         if (initialized) return
@@ -37,28 +49,40 @@ class YouTubeProvider(private val client: OkHttpClient) {
         }
     }
 
-    suspend fun search(query: String): List<OnlineTrack> = withContext(Dispatchers.IO) {
+    suspend fun search(query: String, loadMore: Boolean): OnlinePage = withContext(Dispatchers.IO) {
         try {
             ensureInit()
-            val extractor = ServiceList.YouTube.getSearchExtractor(query)
-            extractor.fetchPage()
-            extractor.initialPage.items
-                .filterIsInstance<StreamInfoItem>()
-                .filter { it.duration > 0 }
-                .map { item ->
-                    OnlineTrack(
-                        id = "YT_${item.url.substringAfter("v=").substringBefore("&")}",
-                        source = "YOUTUBE",
-                        title = item.name,
-                        artist = item.uploaderName.ifBlank { "Unknown Artist" },
-                        album = "YouTube Music",
-                        durationMs = item.duration * 1000L,
-                        artworkUrl = item.thumbnails.maxByOrNull { it.width }?.url,
-                        extraUrl = item.url
-                    )
-                }
+            if (query != searchQuery) {
+                searchQuery = query
+                searchExtractor = ServiceList.YouTube.getSearchExtractor(query)
+                searchExtractor?.fetchPage()
+                searchNext = null
+            }
+            val extractor = searchExtractor ?: return@withContext OnlinePage()
+            val page = if (loadMore && searchNext != null) extractor.getPage(searchNext) else extractor.initialPage
+            searchNext = page.nextPage
+            OnlinePage(page.items.filterIsInstance<StreamInfoItem>().map(::toOnlineTrack), searchNext != null)
         } catch (_: Exception) {
-            emptyList()
+            OnlinePage()
+        }
+    }
+
+    /** Trending kiosk: the newest/popular songs shown before the user searches anything. */
+    suspend fun latest(loadMore: Boolean): OnlinePage = withContext(Dispatchers.IO) {
+        try {
+            ensureInit()
+            if (trendingExtractor == null) {
+                @Suppress("UNCHECKED_CAST")
+                trendingExtractor = ServiceList.YouTube.kioskList.defaultKioskExtractor as KioskExtractor<StreamInfoItem>
+                trendingExtractor?.fetchPage()
+                trendingNext = null
+            }
+            val extractor = trendingExtractor ?: return@withContext OnlinePage()
+            val page = if (loadMore && trendingNext != null) extractor.getPage(trendingNext) else extractor.initialPage
+            trendingNext = page.nextPage
+            OnlinePage(page.items.filterIsInstance<StreamInfoItem>().map(::toOnlineTrack), trendingNext != null)
+        } catch (_: Exception) {
+            OnlinePage()
         }
     }
 
@@ -69,13 +93,27 @@ class YouTubeProvider(private val client: OkHttpClient) {
             val info = StreamInfo.getInfo(ServiceList.YouTube, url)
             val audio = info.audioStreams
                 .filter { it.content.isNotBlank() }
+                .filter { it.deliveryMethod == org.schabi.newpipe.extractor.stream.DeliveryMethod.PROGRESSIVE_HTTP }
+                .filter { it.format?.mimeType?.startsWith("audio/") == true }
                 .maxByOrNull { it.averageBitrate }
+                ?: info.audioStreams.filter { it.content.isNotBlank() }.maxByOrNull { it.averageBitrate }
                 ?: return@withContext null
             StreamSource(audio.content, audio.format?.mimeType ?: "audio/mp4")
         } catch (_: Exception) {
             null
         }
     }
+
+    private fun toOnlineTrack(item: StreamInfoItem): OnlineTrack = OnlineTrack(
+        id = "YT_${item.url.substringAfter("v=").substringBefore("&")}",
+        source = "YOUTUBE",
+        title = item.name,
+        artist = item.uploaderName.ifBlank { "Unknown Artist" },
+        album = "YouTube Music",
+        durationMs = item.duration * 1000L,
+        artworkUrl = item.thumbnails.maxByOrNull { it.width }?.url,
+        extraUrl = item.url
+    )
 }
 
 private class OkHttpDownloader(private val client: OkHttpClient) : Downloader() {

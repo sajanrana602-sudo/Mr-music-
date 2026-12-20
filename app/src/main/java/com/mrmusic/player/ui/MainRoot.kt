@@ -33,6 +33,7 @@ import com.mrmusic.player.core.model.Screen
 import com.mrmusic.player.ui.components.BottomNav
 import com.mrmusic.player.ui.components.MiniPlayer
 import com.mrmusic.player.ui.components.PlacementDialog
+import com.mrmusic.player.ui.components.TrackMenuSheet
 import com.mrmusic.player.ui.components.UpdateDialog
 import com.mrmusic.player.ui.screens.ArchiveMatrixScreen
 import com.mrmusic.player.ui.screens.HomeScreen
@@ -49,7 +50,8 @@ private val ScreenSpring = spring<Float>(dampingRatio = 0.94f, stiffness = 300f)
 @Composable
 fun MainRoot(vm: MainViewModel, onPickZip: () -> Unit, onScanDevice: () -> Unit) {
     val state by vm.state.collectAsState()
-    val accent = state.accentColor?.let { Color(it) } ?: Aurora.Cyan
+    val look = com.mrmusic.player.ui.theme.appTheme(state.settings.theme)
+    val accent = state.accentColor?.let { Color(it) } ?: look.accent
 
     LaunchedEffect(state.snackbar) {
         if (state.snackbar != null) {
@@ -60,7 +62,7 @@ fun MainRoot(vm: MainViewModel, onPickZip: () -> Unit, onScanDevice: () -> Unit)
 
     CompositionLocalProvider(LocalAccent provides accent) {
         Box(Modifier.fillMaxSize()) {
-            AuroraBackdrop()
+            AuroraBackdrop(accent = look.accent, secondary = look.secondary)
             Column(Modifier.fillMaxSize().systemBarsPadding()) {
                 Box(Modifier.weight(1f)) {
                     AnimatedContent(
@@ -108,6 +110,7 @@ fun MainRoot(vm: MainViewModel, onPickZip: () -> Unit, onScanDevice: () -> Unit)
 
             if (state.showPlacementDialog) PlacementDialog(state, vm)
             if (state.update.available) UpdateDialog(state, vm)
+            TrackMenuSheet(state, vm)
 
             state.snackbar?.let { message ->
                 Box(

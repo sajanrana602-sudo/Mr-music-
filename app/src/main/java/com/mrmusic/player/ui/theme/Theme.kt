@@ -39,6 +39,18 @@ object Aurora {
     val Line = Color(0xFF2A3050)
 }
 
+/** Selectable looks; the accent pair tints glass borders, pills and the backdrop scrim. */
+data class AppTheme(val name: String, val accent: Color, val secondary: Color)
+
+val AppThemes = listOf(
+    AppTheme("Prismatic Cosmic Aurora", Aurora.Cyan, Aurora.Pink),
+    AppTheme("Midnight Violet", Aurora.Purple, Aurora.Cyan),
+    AppTheme("Ember Sunset", Aurora.Amber, Aurora.Pink),
+    AppTheme("Frost Mint", Aurora.Teal, Aurora.Cyan)
+)
+
+fun appTheme(name: String): AppTheme = AppThemes.firstOrNull { it.name == name } ?: AppThemes[0]
+
 @Composable
 fun MrMusicTheme(content: @Composable () -> Unit) {
     MaterialTheme(
@@ -58,7 +70,7 @@ fun MrMusicTheme(content: @Composable () -> Unit) {
 
 /** Static, pre-rendered backdrop: no blur/animation, so scrolling stays smooth. */
 @Composable
-fun AuroraBackdrop() {
+fun AuroraBackdrop(accent: Color = Aurora.Cyan, secondary: Color = Aurora.Pink) {
     val context = LocalContext.current
     val backgroundRes = remember { AssetRegistry.find(context, Slot.BG) }
     Box(Modifier.fillMaxSize().background(Aurora.Background)) {
@@ -81,6 +93,13 @@ fun AuroraBackdrop() {
                     .fillMaxSize(0.8f)
             )
         }
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(
+                    listOf(accent.copy(0.10f), Color.Transparent, secondary.copy(0.08f))
+                )
+            )
+        )
         Box(
             Modifier.fillMaxSize().background(
                 Brush.verticalGradient(

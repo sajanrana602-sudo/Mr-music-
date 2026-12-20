@@ -93,7 +93,7 @@ fun OnlineSearchScreen(state: UiState, vm: MainViewModel) {
 }
 
 @Composable
-private fun OnlineRow(track: OnlineTrack, modifier: Modifier = Modifier, onPlay: () -> Unit, onDownload: () -> Unit) {
+fun OnlineRow(track: OnlineTrack, modifier: Modifier = Modifier, onPlay: () -> Unit, onDownload: () -> Unit) {
     val accent = when (track.source) {
         "YOUTUBE" -> Aurora.Pink
         "JIOSAAVN" -> Aurora.Teal

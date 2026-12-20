@@ -16,9 +16,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,6 +39,7 @@ import com.mrmusic.player.ui.MainViewModel
 import com.mrmusic.player.ui.components.AssetBackdrop
 import com.mrmusic.player.ui.components.AssetIcon
 import com.mrmusic.player.ui.components.AlbumThumb
+import com.mrmusic.player.ui.components.EndlessScroll
 import com.mrmusic.player.ui.components.SectionTitle
 import com.mrmusic.player.ui.components.StatusPill
 import com.mrmusic.player.ui.components.TrackRow
@@ -44,11 +48,8 @@ import com.mrmusic.player.ui.theme.Aurora
 
 @Composable
 fun SearchScreen(state: UiState, vm: MainViewModel) {
-    if (state.onlineMode) {
-        OnlineSearchScreen(state, vm)
-        return
-    }
     val query = state.query.trim()
+    LaunchedEffect(query) { vm.searchOnline(query) }
     val results = remember(query, state.tracks) {
         if (query.isBlank()) state.tracks else state.tracks.filter { track ->
             listOf(track.title, track.artist, track.album, track.codec, track.tags, track.fileName)
@@ -68,13 +69,13 @@ fun SearchScreen(state: UiState, vm: MainViewModel) {
             .maxByOrNull { it.value.size }
     }
 
-    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
+    val listState = rememberLazyListState()
+
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp), state = listState) {
         item {
             Spacer(Modifier.height(18.dp))
-            Text("SEARCH ARCHIVE", color = Aurora.Text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-            Text("Query ${state.tracks.size} offline tracks inside bundle.zip", color = Aurora.Muted, fontSize = 12.sp)
-            Spacer(Modifier.height(10.dp))
-            ModeChips(false, {}, { vm.setOnlineMode(true) })
+            Text("SEARCH EVERYTHING", color = Aurora.Text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Text("${state.tracks.size} offline tracks in bundle.zip · online catalog", color = Aurora.Muted, fontSize = 12.sp)
             Spacer(Modifier.height(16.dp))
             SearchField(query, "Search title, artist, album, format…", { vm.setQuery(it) }, {})
             Spacer(Modifier.height(12.dp))
@@ -119,30 +120,69 @@ fun SearchScreen(state: UiState, vm: MainViewModel) {
             }
         }
         itemsIndexed(shown.take(80), key = { _, track -> track.id }) { index, track ->
-            TrackRow(track, modifier = Modifier.enterFromBottom(index).animateItem(), showIndex = false, isCurrent = state.currentTrack?.id == track.id, onPlay = { vm.play(track) })
+            TrackRow(track, modifier = Modifier.enterFromBottom(index).animateItem(), showIndex = false, isCurrent = state.currentTrack?.id == track.id, onPlay = { vm.play(track) }, onMore = { vm.openTrackMenu(track) })
         }
         item {
-            Spacer(Modifier.height(22.dp))
+            Spacer(Modifier.height(18.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SectionTitle(if (query.isBlank()) "LATEST ONLINE" else "ONLINE RESULTS")
+                Spacer(Modifier.width(8.dp))
+                if (state.isOnlineSearching) {
+                    LinearProgressIndicator(
+                        Modifier.width(60.dp).height(3.dp),
+                        color = Aurora.Cyan, trackColor = Aurora.Line
+                    )
+                }
+            }
+            if (state.onlineError != null && state.onlineResults.isEmpty()) {
+                Text(state.onlineError, color = Aurora.Amber, fontSize = 11.sp)
+            }
+            Spacer(Modifier.height(4.dp))
+        }
+        itemsIndexed(state.onlineResults, key = { _, track -> "online_" + track.id }) { index, track ->
+            OnlineRow(
+                track = track,
+                modifier = Modifier.enterFromBottom(index % 8).animateItem(),
+                onPlay = { vm.playOnline(track) },
+                onDownload = { vm.downloadOnline(track) }
+            )
+        }
+        item {
+            if (state.onlineHasMore) {
+                Box(Modifier.fillMaxWidth().padding(vertical = 18.dp), contentAlignment = Alignment.Center) {
+                    Text(if (state.isLoadingMore) "Loading more…" else "Scroll for more", color = Aurora.Muted, fontSize = 11.sp)
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+        }
+        item {
+            Spacer(Modifier.height(10.dp))
             SectionTitle("BROWSE BY TAGS")
             Spacer(Modifier.height(10.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                TagCard("Acoustic Hits", "12", listOf(Aurora.Teal, Aurora.Cyan), Modifier.weight(1f))
-                TagCard("90s & Classics", "08", listOf(Aurora.Pink, Aurora.Purple), Modifier.weight(1f))
+                TagCard("Acoustic Hits", "12", listOf(Aurora.Teal, Aurora.Cyan), Modifier.weight(1f)) { vm.setQuery("acoustic") }
+                TagCard("90s & Classics", "08", listOf(Aurora.Pink, Aurora.Purple), Modifier.weight(1f)) { vm.setQuery("90s") }
             }
             Spacer(Modifier.height(10.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                TagCard("Bollywood Mix", "16", listOf(Aurora.Amber, Aurora.Pink), Modifier.weight(1f))
-                TagCard("Chill / Lo-Fi", "12", listOf(Aurora.Cyan, Aurora.Purple), Modifier.weight(1f))
+                TagCard("Bollywood Mix", "16", listOf(Aurora.Amber, Aurora.Pink), Modifier.weight(1f)) { vm.setQuery("bollywood") }
+                TagCard("Chill / Lo-Fi", "12", listOf(Aurora.Cyan, Aurora.Purple), Modifier.weight(1f)) { vm.setQuery("lofi") }
             }
             Spacer(Modifier.height(24.dp))
         }
     }
+    EndlessScroll(
+        listState = listState,
+        enabled = state.onlineHasMore && !state.isLoadingMore,
+        onLoadMore = { vm.loadMoreOnline() }
+    )
 }
 
 @Composable
-private fun TagCard(title: String, count: String, colors: List<Color>, modifier: Modifier = Modifier) {
+private fun TagCard(title: String, count: String, colors: List<Color>, modifier: Modifier = Modifier, onClick: () -> Unit = {}) {
     Box(
-        modifier.height(58.dp).background(Brush.linearGradient(colors), RoundedCornerShape(14.dp)).padding(12.dp),
+        modifier.height(58.dp).background(Brush.linearGradient(colors), RoundedCornerShape(14.dp))
+            .clickable { onClick() }.padding(12.dp),
         contentAlignment = Alignment.CenterStart
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

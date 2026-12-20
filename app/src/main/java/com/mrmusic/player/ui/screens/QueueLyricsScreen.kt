@@ -70,19 +70,21 @@ fun QueueLyricsScreen(state: UiState, vm: MainViewModel) {
                             Spacer(Modifier.height(6.dp))
                             StatusPill("ACTIVE STREAM FROM bundle.zip · MP3 ${current.bitrateKbps}kbps", Aurora.Purple)
                         }
-                        LiveWaveform(state.isPlaying, Aurora.Cyan, Modifier.width(38.dp))
+                        LiveWaveform(state.isPlaying && state.settings.visualizer, Aurora.Cyan, Modifier.width(38.dp))
                     }
                 }
             }
             Spacer(Modifier.height(22.dp))
-            SectionTitle("SYNCHRONIZED LYRICS (EXPANDED)")
-            Spacer(Modifier.height(10.dp))
-            AssetBackdrop(Slot.LYRICS, Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp)) {
-                    LiveLyricsExpanded(vm, current)
+            if (state.settings.lyricsEnabled) {
+                SectionTitle("SYNCHRONIZED LYRICS (EXPANDED)")
+                Spacer(Modifier.height(10.dp))
+                AssetBackdrop(Slot.LYRICS, Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp)) {
+                        LiveLyricsExpanded(vm, current)
+                    }
                 }
+                Spacer(Modifier.height(22.dp))
             }
-            Spacer(Modifier.height(22.dp))
             SectionTitle("UP NEXT IN QUEUE (PRE-INDEXED)")
             Spacer(Modifier.height(8.dp))
         }

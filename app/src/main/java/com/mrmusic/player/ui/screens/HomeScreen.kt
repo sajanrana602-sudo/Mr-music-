@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LinearProgressIndicator
@@ -46,6 +47,7 @@ import com.mrmusic.player.data.health.Slot
 import com.mrmusic.player.ui.MainViewModel
 import com.mrmusic.player.ui.components.AssetBackdrop
 import com.mrmusic.player.ui.components.AssetIcon
+import com.mrmusic.player.ui.components.EndlessScroll
 import com.mrmusic.player.ui.components.AlbumThumb
 import com.mrmusic.player.ui.components.SectionTitle
 import com.mrmusic.player.ui.components.StatusPill
@@ -107,10 +109,12 @@ fun HomeScreen(state: UiState, vm: MainViewModel) {
         HomeFilter.ALBUMS -> tracks.distinctBy { it.album }
         HomeFilter.GENRE -> tracks.filter { it.codec == "MP3" }
     }
-    val size = state.archive.totalBytes.takeIf { it > 0 } ?: 1_021L * 1024 * 1024
+    val size = state.archive.totalBytes.takeIf { it > 0 } ?: 51L * 1024 * 1024
+    val listState = rememberLazyListState()
 
     LazyColumn(
         Modifier.fillMaxSize().padding(horizontal = 20.dp),
+        state = listState,
         verticalArrangement = Arrangement.spacedBy(0.dp)
     ) {
         item {
@@ -173,11 +177,11 @@ fun HomeScreen(state: UiState, vm: MainViewModel) {
             SectionTitle("QUICK ACCESS")
             Spacer(Modifier.height(10.dp))
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
-                QuickCard("Your Daily Mix", "${tracks.size} Offline Tracks", tracks.firstOrNull())
+                QuickCard("Your Daily Mix", "${tracks.size} Offline Tracks", tracks.firstOrNull()) { vm.playRandom() }
                 Spacer(Modifier.width(10.dp))
-                QuickCard("Recently Cached", "${state.archive.cachedTrackCount} Cached", tracks.getOrNull(1))
+                QuickCard("Recently Cached", "${state.archive.cachedTrackCount} Cached", tracks.getOrNull(1)) { vm.playRecentlyCached() }
                 Spacer(Modifier.width(10.dp))
-                QuickCard("Top Played", "Most played", null)
+                QuickCard("Top Played", "Most played", null) { vm.playTopPlayed() }
             }
             Spacer(Modifier.height(22.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -191,15 +195,49 @@ fun HomeScreen(state: UiState, vm: MainViewModel) {
             Spacer(Modifier.height(6.dp))
         }
         itemsIndexed(filtered, key = { _, track -> track.id }) { index, track ->
-            TrackRow(track, modifier = Modifier.enterFromBottom(index).animateItem(), isCurrent = state.currentTrack?.id == track.id, onPlay = { vm.play(track) })
+            TrackRow(track, modifier = Modifier.enterFromBottom(index).animateItem(), isCurrent = state.currentTrack?.id == track.id, onPlay = { vm.play(track) }, onMore = { vm.openTrackMenu(track) })
+        }
+        item {
+            Spacer(Modifier.height(16.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SectionTitle("LATEST ONLINE")
+                if (state.isOnlineSearching) {
+                    Spacer(Modifier.width(8.dp))
+                    Text("loading…", color = Aurora.Muted, fontSize = 10.sp)
+                }
+            }
+            if (state.onlineError != null && state.onlineResults.isEmpty()) {
+                Text(state.onlineError, color = Aurora.Amber, fontSize = 11.sp)
+            }
+            Spacer(Modifier.height(4.dp))
+        }
+        itemsIndexed(state.onlineResults, key = { _, track -> "home_online_" + track.id }) { index, track ->
+            OnlineRow(
+                track = track,
+                modifier = Modifier.enterFromBottom(index % 8).animateItem(),
+                onPlay = { vm.playOnline(track) },
+                onDownload = { vm.downloadOnline(track) }
+            )
+        }
+        item {
+            if (state.onlineHasMore) {
+                Box(Modifier.fillMaxWidth().padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
+                    Text(if (state.isLoadingMore) "Loading more…" else "Scroll for more", color = Aurora.Muted, fontSize = 11.sp)
+                }
+            }
         }
         item { Spacer(Modifier.height(24.dp)) }
     }
+    EndlessScroll(
+        listState = listState,
+        enabled = state.onlineHasMore && !state.isLoadingMore,
+        onLoadMore = { vm.loadMoreOnline() }
+    )
 }
 
 @Composable
-private fun QuickCard(title: String, subtitle: String, track: Track?) {
-    AssetBackdrop(Slot.CARD, Modifier.size(width = 168.dp, height = 104.dp)) {
+private fun QuickCard(title: String, subtitle: String, track: Track?, onClick: () -> Unit = {}) {
+    AssetBackdrop(Slot.CARD, Modifier.size(width = 168.dp, height = 104.dp).clickable { onClick() }) {
         Column(Modifier.padding(12.dp)) {
             if (track != null) AlbumThumb(track, 34.dp) else AssetIcon(Slot.MUSIC, Modifier.size(30.dp), Aurora.Purple)
             Spacer(Modifier.weight(1f))

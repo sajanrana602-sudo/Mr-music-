@@ -22,7 +22,7 @@ class SettingsRepository(context: Context) {
         theme = prefs.getString("theme", "Prismatic Cosmic Aurora") ?: "Prismatic Cosmic Aurora",
         visualizer = prefs.getBoolean("visualizer", true),
         lyricsEnabled = prefs.getBoolean("lyricsEnabled", true),
-        githubOwner = prefs.getString("githubOwner", "") ?: "",
+        githubOwner = prefs.getString("githubOwner", "sajanrana602-sudo") ?: "sajanrana602-sudo",
         snoozedVersion = prefs.getString("snoozedVersion", "") ?: "",
         lastFmApiKey = prefs.getString("lastFmApiKey", "") ?: ""
     )
@@ -50,4 +50,19 @@ class SettingsRepository(context: Context) {
 
     fun markPlacementConfirmed() = prefs.edit().putBoolean("placementConfirmed", true).apply()
     fun placementConfirmed(): Boolean = prefs.getBoolean("placementConfirmed", false)
+
+    /** Play counts power the "Top Played" shortcut; stored as id=count pairs. */
+    fun playCounts(): Map<String, Int> = (prefs.getString("playCounts", "") ?: "")
+        .split(',')
+        .mapNotNull { part ->
+            val pieces = part.split('=', limit = 2)
+            if (pieces.size == 2) pieces[0] to (pieces[1].toIntOrNull() ?: 0) else null
+        }
+        .toMap()
+
+    fun incrementPlay(id: String) {
+        val counts = playCounts().toMutableMap()
+        counts[id] = (counts[id] ?: 0) + 1
+        prefs.edit().putString("playCounts", counts.entries.joinToString(",") { "${it.key}=${it.value}" }).apply()
+    }
 }

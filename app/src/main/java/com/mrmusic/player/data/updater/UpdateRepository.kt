@@ -32,6 +32,7 @@ class UpdateRepository(
 
     suspend fun check(): UpdateInfo = withContext(Dispatchers.IO) {
         val owner = settings.settings.value.githubOwner.trim()
+            .removePrefix("@").removeSuffix("/").substringBefore(" ")
         if (owner.isBlank()) {
             return@withContext UpdateInfo(error = "Set the GitHub owner in Settings → App Updates first.")
         }

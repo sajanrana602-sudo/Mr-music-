@@ -17,13 +17,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -43,10 +46,30 @@ import com.mrmusic.player.core.util.parseLyrics
 import com.mrmusic.player.ui.MainViewModel
 import com.mrmusic.player.ui.theme.Aurora
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
+
+/** Fires [onLoadMore] whenever the last visible item nears the end, so lists never hit an ending. */
+@Composable
+fun EndlessScroll(
+    listState: LazyListState,
+    enabled: Boolean,
+    buffer: Int = 4,
+    onLoadMore: () -> Unit
+) {
+    LaunchedEffect(listState, enabled) {
+        if (!enabled) return@LaunchedEffect
+        snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1 }
+            .distinctUntilChanged()
+            .collect { last ->
+                val total = listState.layoutInfo.totalItemsCount
+                if (last >= total - buffer) onLoadMore()
+            }
+    }
+}
 
 /**
  * Seek bar that reads playback position from its own StateFlow, so the 250 ms tick only

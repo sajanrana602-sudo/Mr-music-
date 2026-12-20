@@ -49,7 +49,7 @@ data class AppSettings(
     val theme: String = "Prismatic Cosmic Aurora",
     val visualizer: Boolean = true,
     val lyricsEnabled: Boolean = true,
-    val githubOwner: String = "",
+    val githubOwner: String = "sajanrana602-sudo",
     val snoozedVersion: String = "",
     val lastFmApiKey: String = ""
 )
@@ -121,11 +121,14 @@ data class UiState(
     val mediaItems: List<MediaItem> = emptyList(),
     // ---- online catalog ----
     val onlineQuery: String = "",
-    val onlineMode: Boolean = false,
     val onlineSource: String = "BOTH",
     val onlineResults: List<OnlineTrack> = emptyList(),
     val isOnlineSearching: Boolean = false,
+    val isLoadingMore: Boolean = false,
     val onlineError: String? = null,
+    val onlineHasMore: Boolean = true,
     val isResolving: Boolean = false,
-    val artistInfo: ArtistInfo? = null
+    val artistInfo: ArtistInfo? = null,
+    val trackMenu: Track? = null,
+    val codecFilter: String? = null
 )
