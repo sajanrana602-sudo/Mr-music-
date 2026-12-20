@@ -1,0 +1,115 @@
+package com.mrmusic.player.core.model
+
+import androidx.media3.common.MediaItem
+import androidx.media3.session.MediaController
+
+/** One indexed audio entry inside the ZIP archive. */
+data class Track(
+    val id: String,
+    val entryName: String,
+    val fileName: String,
+    val title: String,
+    val artist: String,
+    val album: String,
+    val year: String,
+    val codec: String,
+    val durationMs: Long,
+    val sizeBytes: Long,
+    val bitrateKbps: Int,
+    val sampleRateHz: Int,
+    val thumbnailPath: String?,
+    val lyrics: String?,
+    val indexInZip: Int,
+    val tags: String = ""
+) {
+    val displayTitle: String get() = title.ifBlank { fileName }
+    val displayArtist: String get() = artist.ifBlank { "Unknown Artist" }
+    val displayAlbum: String get() = album.ifBlank { "—" }
+    val displayYear: String get() = year.ifBlank { "—" }
+}
+
+data class LyricLine(val timeMs: Long, val text: String)
+
+enum class Screen { HOME, SEARCH, NOW_PLAYING, QUEUE, MATRIX, SETTINGS }
+enum class HomeFilter { ALL, ARTISTS, ALBUMS, GENRE }
+enum class SearchFilter { ALL, TRACKS, ARTISTS, ALBUMS, FORMAT }
+
+data class AppSettings(
+    val profileName: String = "Rahul",
+    val autoIndex: Boolean = true,
+    val cacheLimitMb: Int = 10,
+    val preferredCodec: String = "MP3",
+    val backgroundPlayback: Boolean = true,
+    val media3Session: Boolean = true,
+    val equalizer: Boolean = false,
+    val theme: String = "Prismatic Cosmic Aurora",
+    val visualizer: Boolean = true,
+    val lyricsEnabled: Boolean = true,
+    val githubOwner: String = "",
+    val snoozedVersion: String = ""
+)
+
+data class ArchiveInfo(
+    val name: String = "bundle.zip",
+    val totalBytes: Long = 0L,
+    val indexedAt: Long = 0L,
+    val trackCount: Int = 0,
+    val codecCounts: Map<String, Int> = emptyMap(),
+    val skippedCount: Int = 0,
+    val cacheBytes: Long = 0L,
+    val cacheLimitBytes: Long = 10L * 1024 * 1024,
+    val cachedTrackCount: Int = 0,
+    val localZipBytes: Long = 0L,
+    val status: String = "Not indexed"
+)
+
+data class HealthReport(
+    val drawableTotal: Int,
+    val drawableFound: Int,
+    val missingSlots: List<String>,
+    val assetZipPresent: Boolean,
+    val assetZipBytes: Long,
+    val localZipPresent: Boolean,
+    val localZipBytes: Long,
+    val roomTrackCount: Int,
+    val summary: String
+) {
+    val healthy: Boolean get() = assetZipPresent && missingSlots.isEmpty()
+}
+
+data class UpdateInfo(
+    val available: Boolean = false,
+    val tagName: String = "",
+    val title: String = "",
+    val body: String = "",
+    val apkUrl: String = "",
+    val checksum: String = "",
+    val error: String = ""
+)
+
+data class UiState(
+    val screen: Screen = Screen.HOME,
+    val tracks: List<Track> = emptyList(),
+    val query: String = "",
+    val homeFilter: HomeFilter = HomeFilter.ALL,
+    val searchFilter: SearchFilter = SearchFilter.ALL,
+    val isIndexing: Boolean = false,
+    val indexProgress: Float = 0f,
+    val indexMessage: String = "",
+    val archive: ArchiveInfo = ArchiveInfo(),
+    val currentTrack: Track? = null,
+    val queue: List<Track> = emptyList(),
+    val isPlaying: Boolean = false,
+    val positionMs: Long = 0L,
+    val shuffle: Boolean = false,
+    val repeatMode: Int = 0,
+    val settings: AppSettings = AppSettings(),
+    val health: HealthReport? = null,
+    val showPlacementDialog: Boolean = false,
+    val update: UpdateInfo = UpdateInfo(),
+    val updateDownloading: Boolean = false,
+    val updateProgress: Float = 0f,
+    val snackbar: String? = null,
+    val controller: MediaController? = null,
+    val mediaItems: List<MediaItem> = emptyList()
+)

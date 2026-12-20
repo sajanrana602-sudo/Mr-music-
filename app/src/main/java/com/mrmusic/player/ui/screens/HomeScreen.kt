@@ -1,0 +1,197 @@
+package com.mrmusic.player.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.mrmusic.player.core.model.HomeFilter
+import com.mrmusic.player.core.model.Track
+import com.mrmusic.player.core.model.UiState
+import com.mrmusic.player.core.util.Fmt
+import com.mrmusic.player.data.health.Slot
+import com.mrmusic.player.ui.MainViewModel
+import com.mrmusic.player.ui.components.AssetBackdrop
+import com.mrmusic.player.ui.components.AssetIcon
+import com.mrmusic.player.ui.components.AlbumThumb
+import com.mrmusic.player.ui.components.SectionTitle
+import com.mrmusic.player.ui.components.StatusPill
+import com.mrmusic.player.ui.components.TrackRow
+import com.mrmusic.player.ui.theme.Aurora
+
+@Composable
+fun SearchField(query: String, placeholder: String, onQuery: (String) -> Unit, onSearch: () -> Unit) {
+    OutlinedTextField(
+        value = query,
+        onValueChange = onQuery,
+        placeholder = { Text(placeholder, color = Aurora.Muted, fontSize = 13.sp) },
+        singleLine = true,
+        leadingIcon = { AssetIcon(Slot.MUSIC, Modifier.size(18.dp), Aurora.Muted) },
+        trailingIcon = {
+            if (query.isNotEmpty()) AssetIcon(Slot.CLEAR, Modifier.clickable { onQuery("") }.size(20.dp), Aurora.Muted)
+        },
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = { onSearch() }),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedTextColor = Aurora.Text, unfocusedTextColor = Aurora.Text,
+            focusedBorderColor = Aurora.Purple, unfocusedBorderColor = Aurora.Line,
+            cursorColor = Aurora.Cyan, focusedContainerColor = Aurora.Surface.copy(0.5f),
+            unfocusedContainerColor = Aurora.Surface.copy(0.5f)
+        ),
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.fillMaxWidth().height(54.dp)
+    )
+}
+
+@Composable
+fun FilterChip(text: String, active: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .background(if (active) Aurora.Purple.copy(0.28f) else Color.White.copy(0.05f), RoundedCornerShape(50.dp))
+            .border(1.dp, if (active) Aurora.Purple.copy(0.7f) else Aurora.Line, RoundedCornerShape(50.dp))
+            .clickable { onClick() }
+            .padding(horizontal = 14.dp, vertical = 7.dp)
+    ) {
+        Text(text, color = if (active) Aurora.Text else Aurora.Muted, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+    }
+}
+
+@Composable
+fun HomeScreen(state: UiState, vm: MainViewModel) {
+    val tracks = state.tracks
+    val filtered = when (state.homeFilter) {
+        HomeFilter.ALL -> tracks
+        HomeFilter.ARTISTS -> tracks.distinctBy { it.artist }
+        HomeFilter.ALBUMS -> tracks.distinctBy { it.album }
+        HomeFilter.GENRE -> tracks.filter { it.codec == "MP3" }
+    }
+    val size = state.archive.totalBytes.takeIf { it > 0 } ?: 1_021L * 1024 * 1024
+
+    LazyColumn(
+        Modifier.fillMaxSize().padding(horizontal = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(0.dp)
+    ) {
+        item {
+            Spacer(Modifier.height(18.dp))
+            Text("MR MUSIC // OFFLINE MUSIC", color = Aurora.Text, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+            Spacer(Modifier.height(8.dp))
+            StatusPill("LOCAL ZIP ACTIVE · ${Fmt.bytes(size)}")
+            Spacer(Modifier.height(20.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Welcome back,", color = Aurora.Muted, fontSize = 14.sp)
+                    Text(state.settings.profileName, color = Aurora.Text, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                }
+                AssetBackdrop(Slot.AVATAR, Modifier.size(46.dp)) {}
+            }
+            Spacer(Modifier.height(18.dp))
+            SearchField(
+                query = "",
+                placeholder = "Search ${tracks.size} tracks inside bundle.zip…",
+                onQuery = { if (it.isNotBlank()) { vm.setQuery(it); vm.setScreen(com.mrmusic.player.core.model.Screen.SEARCH) } },
+                onSearch = {}
+            )
+            Spacer(Modifier.height(18.dp))
+
+            AssetBackdrop(Slot.CARD, Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp)) {
+                    Text("OFFLINE ZIP ARCHIVE", color = Aurora.Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                    Spacer(Modifier.height(8.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        AssetBackdrop(Slot.ZIP_BADGE, Modifier.size(44.dp)) {}
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            Text("bundle.zip • ${Fmt.bytes(size)}", color = Aurora.Text, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                            Text("${tracks.size} Tracks Indexed · Ready Offline", color = Aurora.Muted, fontSize = 12.sp)
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        "Audio format: MP3 (96%) · LRU Cache: ${Fmt.bytes(state.archive.cacheBytes)} · Memory stream active",
+                        color = Aurora.Muted, fontSize = 10.sp
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    LinearProgressIndicator(
+                        progress = { if (state.isIndexing) state.indexProgress else 1f },
+                        Modifier.fillMaxWidth().height(5.dp),
+                        color = Aurora.Cyan, trackColor = Aurora.Line
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    AssetBackdrop(Slot.PRIMARY_BUTTON, Modifier.fillMaxWidth().height(46.dp).clickable { vm.reindex() }) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Text(
+                                if (state.isIndexing) state.indexMessage.uppercase() else "SCAN ZIP AGAIN // RE-INDEX",
+                                color = Aurora.Text, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp
+                            )
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(22.dp))
+            SectionTitle("QUICK ACCESS")
+            Spacer(Modifier.height(10.dp))
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+                QuickCard("Your Daily Mix", "${tracks.size} Offline Tracks", tracks.firstOrNull())
+                Spacer(Modifier.width(10.dp))
+                QuickCard("Recently Cached", "${state.archive.cachedTrackCount} Cached", tracks.getOrNull(1))
+                Spacer(Modifier.width(10.dp))
+                QuickCard("Top Played", "Most played", null)
+            }
+            Spacer(Modifier.height(22.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip("All Tracks", state.homeFilter == HomeFilter.ALL) { vm.setHomeFilter(HomeFilter.ALL) }
+                FilterChip("Artists", state.homeFilter == HomeFilter.ARTISTS) { vm.setHomeFilter(HomeFilter.ARTISTS) }
+                FilterChip("Albums", state.homeFilter == HomeFilter.ALBUMS) { vm.setHomeFilter(HomeFilter.ALBUMS) }
+                FilterChip("Genre (MP3)", state.homeFilter == HomeFilter.GENRE) { vm.setHomeFilter(HomeFilter.GENRE) }
+            }
+            Spacer(Modifier.height(20.dp))
+            SectionTitle("OFFLINE TRACK MATRIX")
+            Spacer(Modifier.height(6.dp))
+        }
+        items(filtered, key = { it.id }) { track ->
+            TrackRow(track, isCurrent = state.currentTrack?.id == track.id, onPlay = { vm.play(track) })
+        }
+        item { Spacer(Modifier.height(24.dp)) }
+    }
+}
+
+@Composable
+private fun QuickCard(title: String, subtitle: String, track: Track?) {
+    AssetBackdrop(Slot.CARD, Modifier.size(width = 168.dp, height = 104.dp)) {
+        Column(Modifier.padding(12.dp)) {
+            if (track != null) AlbumThumb(track, 34.dp) else AssetIcon(Slot.MUSIC, Modifier.size(30.dp), Aurora.Purple)
+            Spacer(Modifier.weight(1f))
+            Text(title, color = Aurora.Text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text(subtitle, color = Aurora.Muted, fontSize = 10.sp)
+        }
+    }
+}

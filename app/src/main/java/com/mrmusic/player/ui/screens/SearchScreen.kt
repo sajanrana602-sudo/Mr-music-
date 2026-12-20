@@ -1,0 +1,145 @@
+package com.mrmusic.player.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.mrmusic.player.core.model.SearchFilter
+import com.mrmusic.player.core.model.Track
+import com.mrmusic.player.core.model.UiState
+import com.mrmusic.player.core.util.Fmt
+import com.mrmusic.player.data.health.Slot
+import com.mrmusic.player.ui.MainViewModel
+import com.mrmusic.player.ui.components.AssetBackdrop
+import com.mrmusic.player.ui.components.AssetIcon
+import com.mrmusic.player.ui.components.AlbumThumb
+import com.mrmusic.player.ui.components.SectionTitle
+import com.mrmusic.player.ui.components.StatusPill
+import com.mrmusic.player.ui.components.TrackRow
+import com.mrmusic.player.ui.theme.Aurora
+
+@Composable
+fun SearchScreen(state: UiState, vm: MainViewModel) {
+    val query = state.query.trim()
+    val results = remember(query, state.tracks) {
+        if (query.isBlank()) state.tracks else state.tracks.filter { track ->
+            listOf(track.title, track.artist, track.album, track.codec, track.tags, track.fileName)
+                .any { it.contains(query, ignoreCase = true) }
+        }
+    }
+    val shown = when (state.searchFilter) {
+        SearchFilter.ALL -> results
+        SearchFilter.TRACKS -> results
+        SearchFilter.FORMAT -> results.filter { it.codec == "MP3" }
+        else -> results
+    }
+    val artistMatch = remember(query, state.tracks) {
+        if (query.isBlank()) null else state.tracks
+            .filter { it.artist.contains(query, ignoreCase = true) }
+            .groupBy { it.artist }
+            .maxByOrNull { it.value.size }
+    }
+
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
+        item {
+            Spacer(Modifier.height(18.dp))
+            Text("SEARCH ARCHIVE", color = Aurora.Text, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+            Text("Query ${state.tracks.size} offline tracks inside bundle.zip", color = Aurora.Muted, fontSize = 12.sp)
+            Spacer(Modifier.height(16.dp))
+            SearchField(query, "Search title, artist, album, format…", { vm.setQuery(it) }, {})
+            Spacer(Modifier.height(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip("All Results", state.searchFilter == SearchFilter.ALL) { vm.setSearchFilter(SearchFilter.ALL) }
+                FilterChip("Tracks (${results.size})", state.searchFilter == SearchFilter.TRACKS) { vm.setSearchFilter(SearchFilter.TRACKS) }
+                FilterChip("Artists (${state.tracks.distinctBy { it.artist }.size})", state.searchFilter == SearchFilter.ARTISTS) { vm.setSearchFilter(SearchFilter.ARTISTS) }
+                FilterChip("Albums (${state.tracks.distinctBy { it.album }.size})", state.searchFilter == SearchFilter.ALBUMS) { vm.setSearchFilter(SearchFilter.ALBUMS) }
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip("Format: MP3 (${state.tracks.count { it.codec == "MP3" }})", state.searchFilter == SearchFilter.FORMAT) { vm.setSearchFilter(SearchFilter.FORMAT) }
+                FilterChip("Format: M4A (${state.tracks.count { it.codec == "M4A" }})", false) {}
+            }
+            Spacer(Modifier.height(20.dp))
+            if (artistMatch != null) {
+                SectionTitle("TOP SEARCH MATCH")
+                Spacer(Modifier.height(8.dp))
+                AssetBackdrop(Slot.CARD, Modifier.fillMaxWidth()) {
+                    Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        AssetBackdrop(Slot.AVATAR, Modifier.size(54.dp)) {}
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(artistMatch.key, color = Aurora.Text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                            StatusPill("OFFLINE ARCHIVE ARTIST", Aurora.Purple)
+                            Text("${artistMatch.value.size} Songs Indexed • ${Fmt.duration(artistMatch.value.sumOf { it.durationMs })} total duration",
+                                color = Aurora.Muted, fontSize = 10.sp)
+                        }
+                        AssetIcon(Slot.PLAY, Modifier.clickable { vm.play(artistMatch.value.first(), artistMatch.value) }.size(30.dp), Aurora.Cyan)
+                    }
+                }
+                Spacer(Modifier.height(20.dp))
+            }
+            SectionTitle("SONGS FOUND IN ZIP")
+            Spacer(Modifier.height(6.dp))
+        }
+        if (shown.isEmpty()) {
+            item {
+                Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
+                    Text("No tracks match “$query”", color = Aurora.Muted, fontSize = 13.sp)
+                }
+            }
+        }
+        items(shown.take(80), key = { it.id }) { track ->
+            TrackRow(track, showIndex = false, isCurrent = state.currentTrack?.id == track.id, onPlay = { vm.play(track) })
+        }
+        item {
+            Spacer(Modifier.height(22.dp))
+            SectionTitle("BROWSE BY TAGS")
+            Spacer(Modifier.height(10.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                TagCard("Acoustic Hits", "12", listOf(Aurora.Teal, Aurora.Cyan), Modifier.weight(1f))
+                TagCard("90s & Classics", "08", listOf(Aurora.Pink, Aurora.Purple), Modifier.weight(1f))
+            }
+            Spacer(Modifier.height(10.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                TagCard("Bollywood Mix", "16", listOf(Aurora.Amber, Aurora.Pink), Modifier.weight(1f))
+                TagCard("Chill / Lo-Fi", "12", listOf(Aurora.Cyan, Aurora.Purple), Modifier.weight(1f))
+            }
+            Spacer(Modifier.height(24.dp))
+        }
+    }
+}
+
+@Composable
+private fun TagCard(title: String, count: String, colors: List<Color>, modifier: Modifier = Modifier) {
+    Box(
+        modifier.height(58.dp).background(Brush.linearGradient(colors), RoundedCornerShape(14.dp)).padding(12.dp),
+        contentAlignment = Alignment.CenterStart
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(title, color = Color(0xFF0A0B14), fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text("($count)", color = Color(0xFF0A0B14), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}

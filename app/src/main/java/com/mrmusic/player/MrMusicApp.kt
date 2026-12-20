@@ -1,0 +1,49 @@
+package com.mrmusic.player
+
+import android.app.Application
+import android.content.Context
+import androidx.room.Room
+import com.mrmusic.player.data.db.MusicDatabase
+import com.mrmusic.player.data.health.HealthChecker
+import com.mrmusic.player.data.repository.ExtractionManager
+import com.mrmusic.player.data.repository.LibraryRepository
+import com.mrmusic.player.data.repository.SettingsRepository
+import com.mrmusic.player.data.scanner.ArchiveManager
+import com.mrmusic.player.data.updater.UpdateRepository
+import com.mrmusic.player.playback.ZipCacheDataSourceFactory
+
+class MrMusicApp : Application() {
+    lateinit var container: AppContainer
+
+    override fun onCreate() {
+        super.onCreate()
+        container = AppContainer(applicationContext)
+    }
+}
+
+class AppContainer(context: Context) {
+    val archive = ArchiveManager(context)
+    val settings = SettingsRepository(context)
+    private val database = Room.databaseBuilder(context, MusicDatabase::class.java, "mrmusic-library.db").build()
+    val library = LibraryRepository(database.libraryDao())
+    val extraction = ExtractionManager(context, archive)
+    val dataSourceFactory = ZipCacheDataSourceFactory(archive, extraction, settings)
+    val health = HealthChecker(context, archive, library)
+    val update = UpdateRepository(context, settings, installedVersion(context))
+    private val packageInfo = try {
+        @Suppress("DEPRECATION")
+        context.packageManager.getPackageInfo(context.packageName, 0)
+    } catch (_: Exception) {
+        null
+    }
+    val versionName: String = packageInfo?.versionName ?: "1.0"
+
+    private companion object {
+        fun installedVersion(context: Context): String = try {
+            @Suppress("DEPRECATION")
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "1.0"
+        } catch (_: Exception) {
+            "1.0"
+        }
+    }
+}
