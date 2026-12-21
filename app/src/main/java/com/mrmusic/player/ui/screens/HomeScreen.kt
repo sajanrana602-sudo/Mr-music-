@@ -160,6 +160,15 @@ fun HomeScreen(state: UiState, vm: MainViewModel) {
                 onSearch = {}
             )
             Spacer(Modifier.height(18.dp))
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+                BigFilterChip("All Songs", state.query.isBlank()) { vm.applyQuickFilter("") }
+                BigFilterChip("Trending", state.query == "trending") { vm.applyQuickFilter("trending") }
+                BigFilterChip("Latest", state.query.isBlank()) { vm.applyQuickFilter("") }
+                BigFilterChip("90s & Classics", state.query == "90s") { vm.applyQuickFilter("90s") }
+                BigFilterChip("Bollywood Mix", state.query == "bollywood") { vm.applyQuickFilter("bollywood") }
+                BigFilterChip("Chill / Lo-Fi", state.query == "lofi") { vm.applyQuickFilter("lofi") }
+                BigFilterChip("Acoustic Hits", state.query == "acoustic") { vm.applyQuickFilter("acoustic") }
+            }
 
             AssetBackdrop(Slot.CARD, Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp)) {
@@ -211,14 +220,6 @@ fun HomeScreen(state: UiState, vm: MainViewModel) {
                 FilterChip("Artists", state.homeFilter == HomeFilter.ARTISTS) { vm.setHomeFilter(HomeFilter.ARTISTS) }
                 FilterChip("Albums", state.homeFilter == HomeFilter.ALBUMS) { vm.setHomeFilter(HomeFilter.ALBUMS) }
                 FilterChip("Genre (MP3)", state.homeFilter == HomeFilter.GENRE) { vm.setHomeFilter(HomeFilter.GENRE) }
-            }
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
-                BigFilterChip("Trending", state.query == "trending") { vm.applyQuickFilter("trending") }
-                BigFilterChip("Latest", state.query.isBlank()) { vm.applyQuickFilter("") }
-                BigFilterChip("90s & Classics", state.query == "90s") { vm.applyQuickFilter("90s") }
-                BigFilterChip("Bollywood Mix", state.query == "bollywood") { vm.applyQuickFilter("bollywood") }
-                BigFilterChip("Chill / Lo-Fi", state.query == "lofi") { vm.applyQuickFilter("lofi") }
-                BigFilterChip("Acoustic Hits", state.query == "acoustic") { vm.applyQuickFilter("acoustic") }
             }
             Spacer(Modifier.height(20.dp))
             SectionTitle("OFFLINE TRACK MATRIX")
