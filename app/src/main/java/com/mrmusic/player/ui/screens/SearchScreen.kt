@@ -2,6 +2,8 @@ package com.mrmusic.player.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -78,6 +80,14 @@ fun SearchScreen(state: UiState, vm: MainViewModel) {
             Text("${state.tracks.size} offline tracks in bundle.zip · online catalog", color = Aurora.Muted, fontSize = 12.sp)
             Spacer(Modifier.height(16.dp))
             SearchField(query, "Search title, artist, album, format…", { vm.setQuery(it) }, {})
+            if (state.recentQueries.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+                    state.recentQueries.forEach { q ->
+                        FilterChip(q, query == q) { vm.setQuery(q) }
+                    }
+                }
+            }
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip("All Results", state.searchFilter == SearchFilter.ALL) { vm.setSearchFilter(SearchFilter.ALL) }

@@ -130,6 +130,7 @@ fun HomeScreen(state: UiState, vm: MainViewModel) {
         HomeFilter.ARTISTS -> base.distinctBy { it.artist }
         HomeFilter.ALBUMS -> base.distinctBy { it.album }
         HomeFilter.GENRE -> base.filter { it.codec == "MP3" }
+        HomeFilter.LIKED -> base.filter { it.id in state.likedIds }
     }
     val size = state.archive.totalBytes.takeIf { it > 0 } ?: 51L * 1024 * 1024
     val listState = rememberLazyListState()
@@ -233,6 +234,7 @@ fun HomeScreen(state: UiState, vm: MainViewModel) {
                 FilterChip("Artists", state.homeFilter == HomeFilter.ARTISTS) { vm.setHomeFilter(HomeFilter.ARTISTS) }
                 FilterChip("Albums", state.homeFilter == HomeFilter.ALBUMS) { vm.setHomeFilter(HomeFilter.ALBUMS) }
                 FilterChip("Genre (MP3)", state.homeFilter == HomeFilter.GENRE) { vm.setHomeFilter(HomeFilter.GENRE) }
+                FilterChip("Liked", state.homeFilter == HomeFilter.LIKED) { vm.setHomeFilter(HomeFilter.LIKED) }
             }
             Spacer(Modifier.height(20.dp))
             SectionTitle("OFFLINE TRACK MATRIX")
@@ -240,6 +242,31 @@ fun HomeScreen(state: UiState, vm: MainViewModel) {
         }
         itemsIndexed(filtered, key = { _, track -> track.id }) { index, track ->
             TrackRow(track, modifier = Modifier.enterFromBottom(index).animateItem(), isCurrent = state.currentTrack?.id == track.id, onPlay = { vm.play(track) }, onMore = { vm.openTrackMenu(track) })
+        }
+        if (state.playlists.isNotEmpty()) {
+            item {
+                Spacer(Modifier.height(16.dp))
+                SectionTitle("PLAYLISTS (${state.playlists.size})")
+                Spacer(Modifier.height(6.dp))
+            }
+            itemsIndexed(state.playlists, key = { _, pl -> pl.id }) { index, pl ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(pl.name, color = Aurora.Text, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                    Spacer(Modifier.weight(1f))
+                    Text("${pl.trackIds.size} tracks", color = Aurora.Muted, fontSize = 11.sp)
+                }
+            }
+        }
+        item {
+            Spacer(Modifier.height(16.dp))
+            AssetBackdrop(Slot.PRIMARY_BUTTON, Modifier.fillMaxWidth().height(40.dp).clickable {
+                val ids = filtered.map { it.id }
+                vm.createPlaylist("Playlist ${state.playlists.size + 1}", ids)
+            }) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text("NEW PLAYLIST", color = Aurora.Text, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                }
+            }
         }
         if (recentTracks.isNotEmpty()) {
             item {

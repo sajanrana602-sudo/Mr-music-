@@ -51,8 +51,9 @@ class OnlineRepository(
             jioResults.getOrNull(i)?.let(merged::add)
             ytResults.getOrNull(i)?.let(merged::add)
         }
+        val deduped = merged.distinctBy(key).distinctBy { it.id }
         return OnlinePage(
-            tracks = merged.distinctBy(key),
+            tracks = deduped,
             hasMore = (jio?.hasMore ?: false) || (yt?.hasMore ?: false)
         )
     }

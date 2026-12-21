@@ -31,6 +31,7 @@ object Slot {
     const val DRAG = "ic_drag_handle"
     const val CAST = "ic_airplay_cast"
     const val QUEUE = "ic_queue_list"
+    const val LIKE = "ic_like_heart"
     const val MUSIC = "ic_music_note"
     const val CACHE = "ic_cached_database"
     const val MEMORY = "ic_memory_chip"
@@ -63,7 +64,7 @@ object AssetRegistry {
         def(Slot.CONTROL_POD), def(Slot.LYRICS), def(Slot.VINYL), def(Slot.THUMB_ACTIVE),
         def(Slot.TAG_ACTIVE), def(Slot.TAG_INACTIVE), def(Slot.SWITCH_ON), def(Slot.SWITCH_OFF),
         def(Slot.AVATAR), def(Slot.BACK), def(Slot.CHEVRON), def(Slot.CLEAR), def(Slot.MORE),
-        def(Slot.ADD), def(Slot.DRAG), def(Slot.CAST), def(Slot.QUEUE), def(Slot.MUSIC),
+        def(Slot.ADD), def(Slot.DRAG), def(Slot.CAST), def(Slot.QUEUE), def(Slot.LIKE), def(Slot.MUSIC),
         def(Slot.CACHE), def(Slot.MEMORY), def(Slot.CODEC), def(Slot.PLAY), def(Slot.PAUSE),
         def(Slot.NEXT), def(Slot.PREV), def(Slot.SHUFFLE), def(Slot.REPEAT),
         def(Slot.NAV_HOME), def(Slot.NAV_HOME_ACTIVE), def(Slot.NAV_SEARCH),

@@ -19,6 +19,7 @@ import com.mrmusic.player.MrMusicApp
 import com.mrmusic.player.core.model.AppSettings
 import com.mrmusic.player.core.model.ArchiveInfo
 import com.mrmusic.player.core.model.HomeFilter
+import com.mrmusic.player.core.model.Playlist
 import com.mrmusic.player.core.model.OnlineTrack
 import com.mrmusic.player.core.model.Screen
 import com.mrmusic.player.core.model.SearchFilter
@@ -173,6 +174,29 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         searchOnline(query)
     }
     fun setHomeFilter(filter: HomeFilter) = _state.update { it.copy(homeFilter = filter) }
+
+    fun toggleLike(id: String) {
+        val liked = if (_state.value.likedIds.contains(id)) _state.value.likedIds - id else _state.value.likedIds + id
+        _state.update { it.copy(likedIds = liked) }
+    }
+
+    fun createPlaylist(name: String, trackIds: List<String>) {
+        val playlist = Playlist("pl_${System.currentTimeMillis()}", name, trackIds)
+        _state.update { it.copy(playlists = it.playlists + playlist) }
+    }
+
+    fun removeFromPlaylist(pid: String, trackId: String) {
+        _state.update { it.copy(playlists = it.playlists.map { pl -> if (pl.id == pid) pl.copy(trackIds = pl.trackIds - trackId) else pl }) }
+    }
+
+    fun deletePlaylist(pid: String) {
+        _state.update { it.copy(playlists = it.playlists.filter { it.id != pid }) }
+    }
+
+    fun recordRecentQuery(q: String) {
+        val queries = (listOf(q.trim()) + _state.value.recentQueries).distinct().take(10)
+        _state.update { it.copy(recentQueries = queries) }
+    }
     fun setSearchFilter(filter: SearchFilter) = _state.update { it.copy(searchFilter = filter) }
 
     // ---------- Playback ----------
@@ -332,7 +356,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
         onlineSearchJob = viewModelScope.launch {
             delay(450)
-            _state.update { it.copy(isOnlineSearching = true, onlineError = null, onlineHasMore = true) }
+            if (!query.isBlank()) recordRecentQuery(query)
+        _state.update { it.copy(isOnlineSearching = true, onlineError = null, onlineHasMore = true) }
             val page = container.online.search(query, _state.value.onlineSource, loadMore = false)
             _state.update {
                 it.copy(

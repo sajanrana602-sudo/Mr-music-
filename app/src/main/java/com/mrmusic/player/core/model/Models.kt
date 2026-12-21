@@ -35,7 +35,7 @@ data class Track(
 data class LyricLine(val timeMs: Long, val text: String)
 
 enum class Screen { HOME, SEARCH, NOW_PLAYING, QUEUE, MATRIX, SETTINGS }
-enum class HomeFilter { ALL, ARTISTS, ALBUMS, GENRE }
+enum class HomeFilter { ALL, ARTISTS, ALBUMS, GENRE, LIKED }
 enum class SearchFilter { ALL, TRACKS, ARTISTS, ALBUMS, FORMAT }
 
 /** Owner of the GitHub repo that publishes APK releases; used by the in-app updater. */
@@ -95,6 +95,8 @@ data class UpdateInfo(
     val error: String = ""
 )
 
+data class Playlist(val id: String, val name: String, val trackIds: List<String>)
+
 data class UiState(
     val screen: Screen = Screen.HOME,
     val tracks: List<Track> = emptyList(),
@@ -136,5 +138,11 @@ data class UiState(
     val onlineTrackMenu: OnlineTrack? = null,
     val codecFilter: String? = null,
     // recently played track ids (most recent first, capped)
-    val recentIds: List<String> = emptyList()
+    val recentIds: List<String> = emptyList(),
+    // liked track/online ids
+    val likedIds: List<String> = emptyList(),
+    // playlists
+    val playlists: List<Playlist> = emptyList(),
+    // recent search queries
+    val recentQueries: List<String> = emptyList()
 )
