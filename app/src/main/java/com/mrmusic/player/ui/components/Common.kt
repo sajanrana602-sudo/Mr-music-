@@ -89,11 +89,11 @@ fun AssetIcon(slotKey: String, modifier: Modifier = Modifier, tint: Color = Auro
     val resId = remember(slotKey) { AssetRegistry.find(context, slotKey) }
     if (resId != null) {
         Image(
-            painter = painterResource(resId), contentDescription = null, modifier = modifier,
+            painter = painterResource(resId), contentDescription = slotKey, modifier = modifier,
             colorFilter = ColorFilter.tint(tint)
         )
     } else {
-        fallbackVector(slotKey)?.let { Icon(it, contentDescription = null, modifier = modifier, tint = tint) }
+        fallbackVector(slotKey)?.let { Icon(it, contentDescription = slotKey, modifier = modifier, tint = tint) }
     }
 }
 

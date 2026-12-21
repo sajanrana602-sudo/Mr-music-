@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.google.services)
 }
 
 android {
@@ -61,7 +62,7 @@ dependencies {
     implementation(libs.kotlinx.coroutines.guava)
     implementation(libs.okhttp)
     implementation(libs.newpipe.extractor)
-    implementation(libs.newpipe.extractor)
+    implementation(libs.firebase.ai)
     coreLibraryDesugaring(libs.desugar.jdk.libs)
 
     testImplementation(libs.junit)

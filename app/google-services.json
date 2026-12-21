@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "260031627043",
+    "project_id": "mr-music-ai",
+    "storage_bucket": "mr-music-ai.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:260031627043:android:a59c09cea7ab3de6685696",
+        "android_client_info": {
+          "package_name": "com.mrmusic.player"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAbUeHtZUvce4TcKORMxravK0CxRy9KLPY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
