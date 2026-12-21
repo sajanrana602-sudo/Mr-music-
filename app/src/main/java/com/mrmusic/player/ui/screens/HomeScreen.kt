@@ -101,6 +101,26 @@ fun FilterChip(text: String, active: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
+fun BigFilterChip(text: String, active: Boolean, onClick: () -> Unit) {
+    val background by animateColorAsState(
+        if (active) Aurora.Purple.copy(0.28f) else Color.White.copy(0.05f), label = "chipBg"
+    )
+    val borderColor by animateColorAsState(
+        if (active) Aurora.Purple.copy(0.7f) else Aurora.Line, label = "chipBorder"
+    )
+    val textColor by animateColorAsState(if (active) Aurora.Text else Aurora.Muted, label = "chipText")
+    Row(
+        Modifier
+            .background(background, RoundedCornerShape(50.dp))
+            .border(1.dp, borderColor, RoundedCornerShape(50.dp))
+            .pressClick(scaleDown = 0.94f, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 9.dp)
+    ) {
+        Text(text, color = textColor, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+    }
+}
+
+@Composable
 fun HomeScreen(state: UiState, vm: MainViewModel) {
     val tracks = state.tracks
     // Quick filters (Trend, 90s, BolloMix, …) set a query; the offline list follows it too.
@@ -193,12 +213,12 @@ fun HomeScreen(state: UiState, vm: MainViewModel) {
                 FilterChip("Genre (MP3)", state.homeFilter == HomeFilter.GENRE) { vm.setHomeFilter(HomeFilter.GENRE) }
             }
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
-                FilterChip("Trending", state.query == "trending") { vm.applyQuickFilter("trending") }
-                FilterChip("Latest", state.query.isBlank()) { vm.applyQuickFilter("") }
-                FilterChip("90s & Classics", state.query == "90s") { vm.applyQuickFilter("90s") }
-                FilterChip("Bollywood Mix", state.query == "bollywood") { vm.applyQuickFilter("bollywood") }
-                FilterChip("Chill / Lo-Fi", state.query == "lofi") { vm.applyQuickFilter("lofi") }
-                FilterChip("Acoustic Hits", state.query == "acoustic") { vm.applyQuickFilter("acoustic") }
+                BigFilterChip("Trending", state.query == "trending") { vm.applyQuickFilter("trending") }
+                BigFilterChip("Latest", state.query.isBlank()) { vm.applyQuickFilter("") }
+                BigFilterChip("90s & Classics", state.query == "90s") { vm.applyQuickFilter("90s") }
+                BigFilterChip("Bollywood Mix", state.query == "bollywood") { vm.applyQuickFilter("bollywood") }
+                BigFilterChip("Chill / Lo-Fi", state.query == "lofi") { vm.applyQuickFilter("lofi") }
+                BigFilterChip("Acoustic Hits", state.query == "acoustic") { vm.applyQuickFilter("acoustic") }
             }
             Spacer(Modifier.height(20.dp))
             SectionTitle("OFFLINE TRACK MATRIX")
