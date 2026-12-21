@@ -91,6 +91,20 @@ fun SettingsScreen(state: UiState, vm: MainViewModel, onPickZip: () -> Unit, onS
                         onClick = onScanDevice
                     )
                     Divider()
+                    SettingRow("Export Library (JSON)", "Write all tracks to mr_music_library.json", trailing = {
+                        Box(
+                            Modifier.background(Aurora.Teal.copy(0.2f), RoundedCornerShape(50.dp))
+                                .clickable { vm.exportLibrary() }.padding(horizontal = 12.dp, vertical = 6.dp)
+                        ) { Text("EXPORT", color = Aurora.Text, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+                    })
+                    Divider()
+                    SettingRow("Import Library (JSON)", "Load mr_music_library.json into the library", trailing = {
+                        Box(
+                            Modifier.background(Aurora.Teal.copy(0.2f), RoundedCornerShape(50.dp))
+                                .clickable { vm.importLibrary() }.padding(horizontal = 12.dp, vertical = 6.dp)
+                        ) { Text("IMPORT", color = Aurora.Text, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+                    })
+                    Divider()
                     SettingRow("Auto-Index on Launch", "Scan ZIP on start", trailing = {
                         GlassSwitch(settings.autoIndex) { vm.updateSettings { s -> s.copy(autoIndex = it) } }
                     })

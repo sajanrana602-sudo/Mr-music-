@@ -268,10 +268,15 @@ fun HomeScreen(state: UiState, vm: MainViewModel) {
                 }
             }
         }
-        if (recentTracks.isNotEmpty()) {
+        if (state.recentIds.isNotEmpty()) {
             item {
                 Spacer(Modifier.height(16.dp))
-                SectionTitle("RECENTLY PLAYED")
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    SectionTitle("RECENTLY PLAYED")
+                    Spacer(Modifier.weight(1f))
+                    Text("CLEAR", color = Aurora.Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold,
+                        modifier = Modifier.clickable { vm.clearRecent() })
+                }
                 Spacer(Modifier.height(6.dp))
             }
             itemsIndexed(recentTracks, key = { _, track -> "recent_" + track.id }) { index, track ->

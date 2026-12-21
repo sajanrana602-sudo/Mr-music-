@@ -144,5 +144,7 @@ data class UiState(
     // playlists
     val playlists: List<Playlist> = emptyList(),
     // recent search queries
-    val recentQueries: List<String> = emptyList()
+    val recentQueries: List<String> = emptyList(),
+    // watch later online track ids
+    val watchLaterIds: List<String> = emptyList()
 )

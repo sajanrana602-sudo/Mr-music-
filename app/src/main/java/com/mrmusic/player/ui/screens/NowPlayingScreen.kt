@@ -66,10 +66,12 @@ fun NowPlayingScreen(state: UiState, vm: MainViewModel) {
         Spacer(Modifier.height(22.dp))
         LiveSeekBar(vm, track.durationMs)
         if (state.settings.visualizer) {
+            val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+            val isNight = hour >= 22 || hour < 6
             Spacer(Modifier.height(14.dp))
             Text("NOW PLAYING AMBIENT", color = Aurora.Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
             Spacer(Modifier.height(6.dp))
-            LiveWaveform(active = state.isPlaying, color = Aurora.Cyan, modifier = Modifier.fillMaxWidth())
+            LiveWaveform(active = state.isPlaying, color = if (isNight) Aurora.Muted else Aurora.Cyan, modifier = Modifier.fillMaxWidth())
         }
         Spacer(Modifier.height(18.dp))
         TransportPod(

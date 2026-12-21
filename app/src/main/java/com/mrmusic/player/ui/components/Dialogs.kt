@@ -166,6 +166,7 @@ fun OnlineTrackMenuSheet(state: UiState, vm: MainViewModel) {
             MenuAction(Slot.QUEUE, "Add to queue") { vm.addOnlineToQueue(track); vm.closeOnlineTrackMenu() }
             MenuAction(Slot.ADD, "Save / download") { vm.downloadOnline(track); vm.closeOnlineTrackMenu() }
             MenuAction(Slot.LIKE, "Like / Unlike") { vm.toggleLike(track.id); vm.closeOnlineTrackMenu() }
+            MenuAction(Slot.CLEAR, "Watch later / Remove") { vm.toggleWatchLater(track.id); vm.closeOnlineTrackMenu() }
         }
     }
 }

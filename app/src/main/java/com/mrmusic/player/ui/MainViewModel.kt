@@ -193,6 +193,76 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _state.update { it.copy(playlists = it.playlists.filter { it.id != pid }) }
     }
 
+    fun toggleWatchLater(id: String) {
+        val current = _state.value.watchLaterIds
+        _state.update { it.copy(watchLaterIds = if (current.contains(id)) current - id else current + id) }
+    }
+
+    fun exportLibrary() {
+        val array = org.json.JSONArray()
+        _state.value.tracks.forEach { t ->
+            val obj = org.json.JSONObject()
+            obj.put("id", t.id)
+            obj.put("title", t.title)
+            obj.put("artist", t.artist)
+            obj.put("album", t.album)
+            obj.put("codec", t.codec)
+            obj.put("durationMs", t.durationMs)
+            obj.put("fileName", t.fileName)
+            array.put(obj)
+        }
+        return try {
+            val f = File(getApplication<Application>().filesDir, "mr_music_library.json")
+            f.writeText(array.toString())
+            snack("Library exported to mr_music_library.json")
+        } catch (t: Throwable) {
+            snack("Export failed: $t")
+        }
+    }
+
+    fun importLibrary() {
+        val f = File(getApplication<Application>().filesDir, "mr_music_library.json")
+        if (!f.exists()) {
+            snack("No export file found")
+            return
+        }
+        val text = try { f.readText() } catch (t: Throwable) { snack("Read failed: $t"); return }
+        val arr = try { org.json.JSONArray(text) } catch (t: Throwable) { snack("Invalid JSON"); return }
+        val existing = _state.value.tracks.map { it.id }.toSet()
+        val newTracks = (0 until arr.length()).mapNotNull { i ->
+            arr.optJSONObject(i)?.let { obj ->
+                val id = obj.optString("id", "")
+                if (id.isBlank() || existing.contains(id)) null else {
+                    Track(
+                        id = id,
+                        entryName = obj.optString("fileName", id),
+                        fileName = obj.optString("fileName", id),
+                        title = obj.optString("title", id),
+                        artist = obj.optString("artist", "Unknown Artist"),
+                        album = obj.optString("album", "—"),
+                        year = "—",
+                        codec = obj.optString("codec", "MP3"),
+                        durationMs = obj.optInt("durationMs", 0).toLong(),
+                        sizeBytes = 0L,
+                        bitrateKbps = 0,
+                        sampleRateHz = 0,
+                        thumbnailPath = null,
+                        lyrics = null,
+                        indexInZip = _state.value.tracks.size,
+                        tags = obj.optString("title", id) + " " + obj.optString("artist", ""),
+                        source = "ONLINE",
+                        localUri = "",
+                        artworkUrl = null
+                    )
+                }
+            }
+        }
+        if (newTracks.isNotEmpty()) {
+            _state.update { it.copy(tracks = it.tracks + newTracks) }
+        }
+        snack("Imported ${newTracks.size} tracks")
+    }
+
     fun recordRecentQuery(q: String) {
         val queries = (listOf(q.trim()) + _state.value.recentQueries).distinct().take(10)
         _state.update { it.copy(recentQueries = queries) }
@@ -228,6 +298,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun openTrackMenu(track: Track) = _state.update { it.copy(trackMenu = track) }
     fun closeTrackMenu() = _state.update { it.copy(trackMenu = null) }
+
+    fun clearRecent() {
+        _state.update { it.copy(recentIds = emptyList()) }
+    }
 
     /** Keeps the recently played list (most recent first, capped at 20). */
     fun recordPlay(id: String) {
