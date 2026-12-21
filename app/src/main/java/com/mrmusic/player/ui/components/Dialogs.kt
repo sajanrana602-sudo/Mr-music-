@@ -141,6 +141,33 @@ fun TrackMenuSheet(state: UiState, vm: MainViewModel) {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun OnlineTrackMenuSheet(state: UiState, vm: MainViewModel) {
+    val track = state.onlineTrackMenu ?: return
+    ModalBottomSheet(
+        onDismissRequest = { vm.closeOnlineTrackMenu() },
+        containerColor = Aurora.Surface,
+        contentColor = Aurora.Text
+    ) {
+        Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 28.dp)) {
+            Text(
+                track.displayTitle, color = Aurora.Text, fontSize = 15.sp,
+                fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                "${track.source} • ${track.artist} • ${Fmt.duration(track.durationMs)}",
+                color = Aurora.Muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
+            )
+            Spacer(Modifier.height(14.dp))
+            MenuAction(Slot.PLAY, "Play now") { vm.playOnline(track); vm.closeOnlineTrackMenu() }
+            MenuAction(Slot.NEXT, "Play next") { vm.playOnlineNext(track); vm.closeOnlineTrackMenu() }
+            MenuAction(Slot.QUEUE, "Add to queue") { vm.addOnlineToQueue(track); vm.closeOnlineTrackMenu() }
+            MenuAction(Slot.ADD, "Save / download") { vm.downloadOnline(track); vm.closeOnlineTrackMenu() }
+        }
+    }
+}
+
 @Composable
 private fun MenuAction(icon: String, label: String, onClick: () -> Unit) {
     Row(

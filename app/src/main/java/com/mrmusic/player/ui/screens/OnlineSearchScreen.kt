@@ -85,7 +85,8 @@ fun OnlineSearchScreen(state: UiState, vm: MainViewModel) {
                 track = track,
                 modifier = Modifier.enterFromBottom(index).animateItem(),
                 onPlay = { vm.playOnline(track) },
-                onDownload = { vm.downloadOnline(track) }
+                onDownload = { vm.downloadOnline(track) },
+                onMore = { vm.openOnlineTrackMenu(track) }
             )
         }
         item { Spacer(Modifier.height(24.dp)) }
@@ -93,7 +94,7 @@ fun OnlineSearchScreen(state: UiState, vm: MainViewModel) {
 }
 
 @Composable
-fun OnlineRow(track: OnlineTrack, modifier: Modifier = Modifier, onPlay: () -> Unit, onDownload: () -> Unit) {
+fun OnlineRow(track: OnlineTrack, modifier: Modifier = Modifier, onPlay: () -> Unit, onDownload: () -> Unit, onMore: () -> Unit = {}) {
     val accent = when (track.source) {
         "YOUTUBE" -> Aurora.Pink
         "JIOSAAVN" -> Aurora.Teal
@@ -131,6 +132,7 @@ fun OnlineRow(track: OnlineTrack, modifier: Modifier = Modifier, onPlay: () -> U
                 Text(Fmt.duration(track.durationMs), color = Aurora.Muted, fontSize = 10.sp)
             }
         }
+        AssetIcon(Slot.MORE, Modifier.size(22.dp).clickable { onMore() }, Aurora.Muted)
         AssetIcon(Slot.ADD, Modifier.size(22.dp).clickable { onDownload() }, Aurora.Muted)
         Spacer(Modifier.width(12.dp))
         AssetIcon(Slot.PLAY, Modifier.size(26.dp).clickable { onPlay() }, Aurora.Cyan)

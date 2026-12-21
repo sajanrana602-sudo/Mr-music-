@@ -144,7 +144,8 @@ fun SearchScreen(state: UiState, vm: MainViewModel) {
                 track = track,
                 modifier = Modifier.enterFromBottom(index % 8).animateItem(),
                 onPlay = { vm.playOnline(track) },
-                onDownload = { vm.downloadOnline(track) }
+                onDownload = { vm.downloadOnline(track) },
+                onMore = { vm.openOnlineTrackMenu(track) }
             )
         }
         item {

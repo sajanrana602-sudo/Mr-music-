@@ -19,6 +19,7 @@ import com.mrmusic.player.MrMusicApp
 import com.mrmusic.player.core.model.AppSettings
 import com.mrmusic.player.core.model.ArchiveInfo
 import com.mrmusic.player.core.model.HomeFilter
+import com.mrmusic.player.core.model.OnlineTrack
 import com.mrmusic.player.core.model.Screen
 import com.mrmusic.player.core.model.SearchFilter
 import com.mrmusic.player.core.model.Track
@@ -165,6 +166,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setScreen(screen: Screen) = _state.update { it.copy(screen = screen) }
     fun setQuery(query: String) = _state.update { it.copy(query = query) }
+
+    /** Applies a quick filter chip (Trending, 90s & Classics, Bollywood Mix, …) without typing a search. */
+    fun applyQuickFilter(query: String) {
+        setQuery(query)
+        searchOnline(query)
+    }
     fun setHomeFilter(filter: HomeFilter) = _state.update { it.copy(homeFilter = filter) }
     fun setSearchFilter(filter: SearchFilter) = _state.update { it.copy(searchFilter = filter) }
 
@@ -197,6 +204,23 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun openTrackMenu(track: Track) = _state.update { it.copy(trackMenu = track) }
     fun closeTrackMenu() = _state.update { it.copy(trackMenu = null) }
+
+    fun openOnlineTrackMenu(track: OnlineTrack) = _state.update { it.copy(onlineTrackMenu = track) }
+    fun closeOnlineTrackMenu() = _state.update { it.copy(onlineTrackMenu = null) }
+
+    /** Play the online track after the one matching [track]. */
+    fun playOnlineNext(track: OnlineTrack) {
+        val results = _state.value.onlineResults
+        val idx = results.indexOfFirst { it.id == track.id }
+        if (idx >= 0 && idx + 1 < results.size) playOnline(results[idx + 1])
+    }
+
+    /** Add an online track to the online queue (used by the online track menu). */
+    fun addOnlineToQueue(track: OnlineTrack) {
+        val queue = if (onlineQueue.any { it.id == track.id }) onlineQueue else onlineQueue + track
+        onlineQueue = queue
+        snack("Added to online queue: ${track.displayTitle}")
+    }
 
     fun playNext(track: Track) {
         val ctl = controller ?: return

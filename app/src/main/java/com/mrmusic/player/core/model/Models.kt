@@ -133,5 +133,6 @@ data class UiState(
     val isResolving: Boolean = false,
     val artistInfo: ArtistInfo? = null,
     val trackMenu: Track? = null,
+    val onlineTrackMenu: OnlineTrack? = null,
     val codecFilter: String? = null
 )

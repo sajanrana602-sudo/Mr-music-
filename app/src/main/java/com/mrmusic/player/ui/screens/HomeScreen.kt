@@ -103,11 +103,13 @@ fun FilterChip(text: String, active: Boolean, onClick: () -> Unit) {
 @Composable
 fun HomeScreen(state: UiState, vm: MainViewModel) {
     val tracks = state.tracks
+    // Quick filters (Trend, 90s, BolloMix, …) set a query; the offline list follows it too.
+    val base = if (state.query.isBlank()) tracks else tracks.filter { trackMatchesQuery(it, state.query.trim()) }
     val filtered = when (state.homeFilter) {
-        HomeFilter.ALL -> tracks
-        HomeFilter.ARTISTS -> tracks.distinctBy { it.artist }
-        HomeFilter.ALBUMS -> tracks.distinctBy { it.album }
-        HomeFilter.GENRE -> tracks.filter { it.codec == "MP3" }
+        HomeFilter.ALL -> base
+        HomeFilter.ARTISTS -> base.distinctBy { it.artist }
+        HomeFilter.ALBUMS -> base.distinctBy { it.album }
+        HomeFilter.GENRE -> base.filter { it.codec == "MP3" }
     }
     val size = state.archive.totalBytes.takeIf { it > 0 } ?: 51L * 1024 * 1024
     val listState = rememberLazyListState()
@@ -190,6 +192,14 @@ fun HomeScreen(state: UiState, vm: MainViewModel) {
                 FilterChip("Albums", state.homeFilter == HomeFilter.ALBUMS) { vm.setHomeFilter(HomeFilter.ALBUMS) }
                 FilterChip("Genre (MP3)", state.homeFilter == HomeFilter.GENRE) { vm.setHomeFilter(HomeFilter.GENRE) }
             }
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+                FilterChip("Trending", state.query == "trending") { vm.applyQuickFilter("trending") }
+                FilterChip("Latest", state.query.isBlank()) { vm.applyQuickFilter("") }
+                FilterChip("90s & Classics", state.query == "90s") { vm.applyQuickFilter("90s") }
+                FilterChip("Bollywood Mix", state.query == "bollywood") { vm.applyQuickFilter("bollywood") }
+                FilterChip("Chill / Lo-Fi", state.query == "lofi") { vm.applyQuickFilter("lofi") }
+                FilterChip("Acoustic Hits", state.query == "acoustic") { vm.applyQuickFilter("acoustic") }
+            }
             Spacer(Modifier.height(20.dp))
             SectionTitle("OFFLINE TRACK MATRIX")
             Spacer(Modifier.height(6.dp))
@@ -216,7 +226,8 @@ fun HomeScreen(state: UiState, vm: MainViewModel) {
                 track = track,
                 modifier = Modifier.enterFromBottom(index % 8).animateItem(),
                 onPlay = { vm.playOnline(track) },
-                onDownload = { vm.downloadOnline(track) }
+                onDownload = { vm.downloadOnline(track) },
+                onMore = { vm.openOnlineTrackMenu(track) }
             )
         }
         item {
@@ -245,4 +256,9 @@ private fun QuickCard(title: String, subtitle: String, track: Track?, onClick: (
             Text(subtitle, color = Aurora.Muted, fontSize = 10.sp)
         }
     }
+}
+
+private fun trackMatchesQuery(track: Track, query: String): Boolean {
+    return listOf(track.title, track.artist, track.album, track.codec, track.tags, track.fileName)
+        .any { it.contains(query, ignoreCase = true) }
 }
