@@ -67,29 +67,40 @@ class YouTubeProvider(private val client: OkHttpClient) {
         }
     }
 
-    /** Trending music kiosk: the newest/popular songs shown before the user searches anything. */
+    /** Trending music kiosk: the newest/popular songs shown before the user searches anything.
+     * Falls back to a trending search if the kiosk URL is unreachable, so the online feed
+     * never ends up empty just because charts.youtube.com is blocked. */
     suspend fun latest(loadMore: Boolean): OnlinePage = withContext(Dispatchers.IO) {
         try {
             ensureInit()
-            if (trendingExtractor == null) {
-                @Suppress("UNCHECKED_CAST")
-                trendingExtractor = ServiceList.YouTube.kioskList
-                    .getExtractorById("trending_music", null) as KioskExtractor<StreamInfoItem>
-                trendingExtractor?.fetchPage()
-                trendingNext = null
-            }
-            val extractor = trendingExtractor ?: return@withContext OnlinePage()
+            val extractor = getTrendingExtractor()
+            if (extractor == null) return@withContext search("trending music", loadMore)
             val page = if (loadMore && trendingNext != null) extractor.getPage(trendingNext) else extractor.initialPage
             trendingNext = page.nextPage
-            OnlinePage(
-                page.items.filterIsInstance<StreamInfoItem>()
-                    .filter { it.duration > 0 && it.duration < 3600 }
-                    .map(::toOnlineTrack),
-                trendingNext != null
-            )
+            val tracks = page.items.filterIsInstance<StreamInfoItem>()
+                .filter { it.duration > 0 && it.duration < 3600 }
+                .map(::toOnlineTrack)
+            if (tracks.isEmpty()) return@withContext search("trending music", loadMore)
+            OnlinePage(tracks, trendingNext != null)
         } catch (_: Exception) {
-            OnlinePage()
+            try {
+                return@withContext search("trending music", loadMore)
+            } catch (_: Exception) {
+                OnlinePage()
+            }
         }
+    }
+
+    private fun getTrendingExtractor(): KioskExtractor<StreamInfoItem>? {
+        @Suppress("UNCHECKED_CAST")
+        val kioskList = ServiceList.YouTube.kioskList
+        for (id in listOf("trending_music", "trending", "music")) {
+            runCatching {
+                return kioskList.getExtractorById(id, null) as KioskExtractor<StreamInfoItem>
+            }
+        }
+        runCatching { return kioskList.getExtractorById(kioskList.getDefaultKioskId(), null) as? KioskExtractor<StreamInfoItem> }
+        return null
     }
 
     suspend fun resolve(track: OnlineTrack): StreamSource? = withContext(Dispatchers.IO) {

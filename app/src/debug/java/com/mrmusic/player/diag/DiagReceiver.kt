@@ -94,6 +94,12 @@ class DiagReceiver : BroadcastReceiver() {
                 out.appendLine("ytExo=${testPlayer(context, container.dataSourceFactory, android.net.Uri.parse(stream.url), stream.mime)}")
             }
         }
+        val latestPage = container.online.latest("BOTH", false)
+        out.appendLine("latestCount=${latestPage.tracks.size} hasMore=${latestPage.hasMore}")
+        latestPage.tracks.take(5).forEach { t ->
+            val src = container.online.resolve(t)
+            out.appendLine("latestTrack=${t.displayTitle.take(50)} src=${t.source} resolve=${if (src != null) src.url.take(60) else "null"}")
+        }
         val js = JioSaavnProvider(http)
         val jsPage = js.search("kesariya", 1)
         out.appendLine("jsSearch=${jsPage.tracks.size}")
