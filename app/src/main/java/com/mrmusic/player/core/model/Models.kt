@@ -134,5 +134,7 @@ data class UiState(
     val artistInfo: ArtistInfo? = null,
     val trackMenu: Track? = null,
     val onlineTrackMenu: OnlineTrack? = null,
-    val codecFilter: String? = null
+    val codecFilter: String? = null,
+    // recently played track ids (most recent first, capped)
+    val recentIds: List<String> = emptyList()
 )

@@ -205,6 +205,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun openTrackMenu(track: Track) = _state.update { it.copy(trackMenu = track) }
     fun closeTrackMenu() = _state.update { it.copy(trackMenu = null) }
 
+    /** Keeps the recently played list (most recent first, capped at 20). */
+    fun recordPlay(id: String) {
+        val current = _state.value.recentIds
+        _state.update { it.copy(recentIds = (current + id).distinct().take(20)) }
+    }
+
     fun openOnlineTrackMenu(track: OnlineTrack) = _state.update { it.copy(onlineTrackMenu = track) }
     fun closeOnlineTrackMenu() = _state.update { it.copy(onlineTrackMenu = null) }
 
@@ -287,6 +293,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         ctl.prepare()
         ctl.play()
         container.settings.incrementPlay(track.id)
+        recordPlay(track.id)
         _state.update { it.copy(queue = queue, currentTrack = track, accentTrackId = track.id) }
         updateAccent(track)
     }
@@ -404,6 +411,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         ctl.setMediaItems(listOf(mediaItemFor(playable, stream.mime)), 0, 0L)
         ctl.prepare()
         ctl.play()
+        recordPlay(playable.id)
         _state.update {
             it.copy(
                 currentTrack = playable, queue = listOf(playable), isPlaying = true,

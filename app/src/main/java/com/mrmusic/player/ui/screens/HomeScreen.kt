@@ -134,6 +134,19 @@ fun HomeScreen(state: UiState, vm: MainViewModel) {
     val size = state.archive.totalBytes.takeIf { it > 0 } ?: 51L * 1024 * 1024
     val listState = rememberLazyListState()
 
+    // Recently played (history)
+    val recentTracks = state.tracks.filter { state.recentIds.contains(it.id) }.take(12)
+    // Because you played X: same artist or album as the current track
+    val becauseMatches = if (state.currentTrack != null) {
+        val cur = state.currentTrack
+        state.tracks.filter { it.artist == cur.artist || it.album == cur.album }.take(8)
+    } else emptyList()
+    // With you: top tracks of the most recently played track's artist
+    val withYouTracks = if (state.recentIds.isNotEmpty()) {
+        val topTrack = state.tracks.firstOrNull { it.id == state.recentIds.first() }
+        if (topTrack != null) state.tracks.filter { it.artist == topTrack.artist }.take(8) else emptyList()
+    } else emptyList()
+
     LazyColumn(
         Modifier.fillMaxSize().padding(horizontal = 20.dp),
         state = listState,
@@ -227,6 +240,36 @@ fun HomeScreen(state: UiState, vm: MainViewModel) {
         }
         itemsIndexed(filtered, key = { _, track -> track.id }) { index, track ->
             TrackRow(track, modifier = Modifier.enterFromBottom(index).animateItem(), isCurrent = state.currentTrack?.id == track.id, onPlay = { vm.play(track) }, onMore = { vm.openTrackMenu(track) })
+        }
+        if (recentTracks.isNotEmpty()) {
+            item {
+                Spacer(Modifier.height(16.dp))
+                SectionTitle("RECENTLY PLAYED")
+                Spacer(Modifier.height(6.dp))
+            }
+            itemsIndexed(recentTracks, key = { _, track -> "recent_" + track.id }) { index, track ->
+                TrackRow(track, modifier = Modifier.enterFromBottom(index).animateItem(), isCurrent = state.currentTrack?.id == track.id, onPlay = { vm.play(track) }, onMore = { vm.openTrackMenu(track) })
+            }
+        }
+        if (becauseMatches.isNotEmpty()) {
+            item {
+                Spacer(Modifier.height(16.dp))
+                SectionTitle("BECAUSE YOU PLAYED ${state.currentTrack?.displayTitle ?: ""}")
+                Spacer(Modifier.height(6.dp))
+            }
+            itemsIndexed(becauseMatches, key = { _, track -> "because_" + track.id }) { index, track ->
+                TrackRow(track, modifier = Modifier.enterFromBottom(index).animateItem(), isCurrent = state.currentTrack?.id == track.id, onPlay = { vm.play(track) }, onMore = { vm.openTrackMenu(track) })
+            }
+        }
+        if (withYouTracks.isNotEmpty()) {
+            item {
+                Spacer(Modifier.height(16.dp))
+                SectionTitle("WITH YOU")
+                Spacer(Modifier.height(6.dp))
+            }
+            itemsIndexed(withYouTracks, key = { _, track -> "withyou_" + track.id }) { index, track ->
+                TrackRow(track, modifier = Modifier.enterFromBottom(index).animateItem(), isCurrent = state.currentTrack?.id == track.id, onPlay = { vm.play(track) }, onMore = { vm.openTrackMenu(track) })
+            }
         }
         item {
             Spacer(Modifier.height(16.dp))
