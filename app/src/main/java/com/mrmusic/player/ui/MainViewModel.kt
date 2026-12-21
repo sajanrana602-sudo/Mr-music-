@@ -20,6 +20,7 @@ import com.mrmusic.player.core.model.AppSettings
 import com.mrmusic.player.core.model.ArchiveInfo
 import com.mrmusic.player.core.model.HomeFilter
 import com.mrmusic.player.core.model.Playlist
+import com.mrmusic.player.data.ai.GeminiService
 import com.mrmusic.player.core.model.OnlineTrack
 import com.mrmusic.player.core.model.Screen
 import com.mrmusic.player.core.model.SearchFilter
@@ -262,6 +263,64 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
         snack("Imported ${newTracks.size} tracks")
     }
+
+    // ---------- AI (Gemini) ----------
+
+    fun aiNaturalSearch(natural: String) = viewModelScope.launch {
+        val q = natural.trim()
+        if (q.isBlank()) return@launch
+        _state.update { it.copy(aiBusy = true, aiMessage = "AI is understanding your search…") }
+        val prompt = "Convert this music search request into a short search query (just the keywords, no quotes, no explanation). Request: $q"
+        val keywords = GeminiService.text(prompt)?.lineSequence()?.firstOrNull()?.trim()?.trim('"')
+            ?.takeIf { !it.isNullOrBlank() } ?: q
+        _state.update { it.copy(query = keywords, onlineQuery = keywords, aiBusy = false, aiMessage = "AI search: $keywords") }
+        searchOnline(keywords)
+    }
+
+    fun aiDjMix() = viewModelScope.launch {
+        _state.update { it.copy(aiBusy = true, aiMessage = "AI DJ is building your mix…") }
+        val recent = _state.value.recentIds.take(5).mapNotNull { id -> _state.value.tracks.firstOrNull { it.id == id } }
+        val seed = if (recent.isNotEmpty()) recent.joinToString(", ") { "${it.title} by ${it.artist}" }
+            else _state.value.tracks.take(5).joinToString(", ") { "${it.title} by ${it.artist}" }
+        val prompt = "Based on these songs: $seed. Suggest ONE short music search query (genre/mood/artist keywords only, no explanation) for a similar mix."
+        val keywords = GeminiService.text(prompt)?.lineSequence()?.firstOrNull()?.trim()?.trim('"')
+            ?.takeIf { !it.isNullOrBlank() } ?: "trending bollywood mix"
+        _state.update { it.copy(query = keywords, onlineQuery = keywords, aiBusy = false, aiMessage = "AI DJ mix: $keywords") }
+        searchOnline(keywords)
+        // also play a local match if any
+        val local = _state.value.tracks.filter { t ->
+            keywords.split(" ").any { k -> k.length > 2 && (t.title.contains(k, true) || t.artist.contains(k, true) || t.tags.contains(k, true)) }
+        }
+        if (local.isNotEmpty()) play(local.random(), local.shuffled())
+    }
+
+    fun aiGeneratePlaylist(promptText: String) = viewModelScope.launch {
+        val idea = promptText.trim().ifBlank { "my favorite mix" }
+        _state.update { it.copy(aiBusy = true, aiMessage = "AI is creating playlist…") }
+        val prompt = "Create a playlist name (first line) and 5 search keywords (second line, comma separated) for this request: $idea. Reply with only those two lines."
+        val reply = GeminiService.text(prompt)
+        val lines = reply?.lines()?.map { it.trim().trim('"') }?.filter { it.isNotBlank() }.orEmpty()
+        val name = lines.getOrNull(0)?.take(40) ?: "AI Playlist"
+        val keywords = lines.getOrNull(1) ?: idea
+        val matched = _state.value.tracks.filter { t ->
+            keywords.split(",", " ").any { k -> k.trim().length > 2 && (t.title.contains(k.trim(), true) || t.artist.contains(k.trim(), true) || t.album.contains(k.trim(), true) || t.tags.contains(k.trim(), true)) }
+        }.take(30)
+        val ids = matched.map { it.id }.ifEmpty { _state.value.tracks.shuffled().take(10).map { it.id } }
+        createPlaylist(name, ids)
+        _state.update { it.copy(aiBusy = false, aiMessage = "AI playlist \"$name\" created (${ids.size} tracks)") }
+    }
+
+    fun aiSuggestQuery() = viewModelScope.launch {
+        _state.update { it.copy(aiBusy = true, aiMessage = "AI is thinking…") }
+        val recent = _state.value.recentIds.take(3).mapNotNull { id -> _state.value.tracks.firstOrNull { it.id == id }?.title }
+        val prompt = "Suggest one short music search query (3-5 words max, no quotes) ${if (recent.isNotEmpty()) "based on liking ${recent.joinToString(", ")}" else "for a popular trending song"}. Reply with only the query."
+        val suggestion = GeminiService.text(prompt)?.lineSequence()?.firstOrNull()?.trim()?.trim('"')
+            ?.takeIf { !it.isNullOrBlank() } ?: listOf("trending hits", "lofi chill", "90s bollywood", "acoustic love").random()
+        _state.update { it.copy(query = suggestion, aiBusy = false, aiMessage = "AI suggests: $suggestion") }
+        searchOnline(suggestion)
+    }
+
+    fun clearAiMessage() = _state.update { it.copy(aiMessage = null) }
 
     fun recordRecentQuery(q: String) {
         val queries = (listOf(q.trim()) + _state.value.recentQueries).distinct().take(10)

@@ -80,6 +80,28 @@ fun SearchScreen(state: UiState, vm: MainViewModel) {
             Text("${state.tracks.size} offline tracks in bundle.zip · online catalog", color = Aurora.Muted, fontSize = 12.sp)
             Spacer(Modifier.height(16.dp))
             SearchField(query, "Search title, artist, album, format…", { vm.setQuery(it) }, {})
+            Spacer(Modifier.height(8.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(
+                    Modifier.background(Aurora.Purple.copy(0.2f), RoundedCornerShape(50.dp))
+                        .clickable(enabled = !state.aiBusy) { vm.aiNaturalSearch(query) }
+                        .padding(horizontal = 14.dp, vertical = 8.dp)
+                ) { Text(if (state.aiBusy) "AI…" else "Ask AI", color = Aurora.Text, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
+                Box(
+                    Modifier.background(Aurora.Cyan.copy(0.18f), RoundedCornerShape(50.dp))
+                        .clickable(enabled = !state.aiBusy) { vm.aiSuggestQuery() }
+                        .padding(horizontal = 14.dp, vertical = 8.dp)
+                ) { Text("AI Suggest", color = Aurora.Text, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
+                Box(
+                    Modifier.background(Aurora.Pink.copy(0.18f), RoundedCornerShape(50.dp))
+                        .clickable(enabled = !state.aiBusy) { vm.aiGeneratePlaylist(query.ifBlank { "my mix" }) }
+                        .padding(horizontal = 14.dp, vertical = 8.dp)
+                ) { Text("AI Playlist", color = Aurora.Text, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
+            }
+            state.aiMessage?.let {
+                Spacer(Modifier.height(6.dp))
+                Text(it, color = Aurora.Cyan, fontSize = 10.sp)
+            }
             if (state.recentQueries.isNotEmpty()) {
                 Spacer(Modifier.height(8.dp))
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {

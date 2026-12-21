@@ -227,6 +227,12 @@ fun HomeScreen(state: UiState, vm: MainViewModel) {
                 QuickCard("Recently Cached", "${state.archive.cachedTrackCount} Cached", tracks.getOrNull(1)) { vm.playRecentlyCached() }
                 Spacer(Modifier.width(10.dp))
                 QuickCard("Top Played", "Most played", null) { vm.playTopPlayed() }
+                Spacer(Modifier.width(10.dp))
+                QuickCard("AI DJ Mix", if (state.aiBusy) "Thinking…" else "Gemini powered", null) { vm.aiDjMix() }
+            }
+            state.aiMessage?.let {
+                Spacer(Modifier.height(8.dp))
+                Text(it, color = Aurora.Cyan, fontSize = 10.sp)
             }
             Spacer(Modifier.height(22.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

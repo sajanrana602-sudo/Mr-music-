@@ -146,5 +146,8 @@ data class UiState(
     // recent search queries
     val recentQueries: List<String> = emptyList(),
     // watch later online track ids
-    val watchLaterIds: List<String> = emptyList()
+    val watchLaterIds: List<String> = emptyList(),
+    // AI (Gemini)
+    val aiBusy: Boolean = false,
+    val aiMessage: String? = null
 )

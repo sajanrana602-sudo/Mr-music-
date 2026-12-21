@@ -62,7 +62,9 @@ dependencies {
     implementation(libs.kotlinx.coroutines.guava)
     implementation(libs.okhttp)
     implementation(libs.newpipe.extractor)
-    implementation(libs.firebase.ai)
+    implementation(platform(libs.firebase.bom))
+    implementation("com.google.firebase:firebase-ai")
+    implementation("com.google.firebase:firebase-appcheck-debug")
     coreLibraryDesugaring(libs.desugar.jdk.libs)
 
     testImplementation(libs.junit)
