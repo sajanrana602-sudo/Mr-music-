@@ -149,5 +149,8 @@ data class UiState(
     val watchLaterIds: List<String> = emptyList(),
     // AI (Gemini)
     val aiBusy: Boolean = false,
-    val aiMessage: String? = null
+    val aiMessage: String? = null,
+    // playback extras
+    val sleepTimerMinutesLeft: Int? = null,
+    val playbackSpeed: Float = 1.0f
 )

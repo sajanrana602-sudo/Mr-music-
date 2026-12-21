@@ -109,12 +109,20 @@ fun NowPlayingScreen(state: UiState, vm: MainViewModel) {
             Spacer(Modifier.height(16.dp))
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            AssetIcon(Slot.LIKE, Modifier.clickable { vm.toggleLikeCurrent() }.size(24.dp),
+                if (state.likedIds.contains(track.id)) Aurora.Pink else Aurora.Muted)
+            Spacer(Modifier.width(18.dp))
             AssetIcon(Slot.ADD, Modifier.clickable { vm.downloadCurrent() }.size(24.dp), Aurora.Muted)
             Spacer(Modifier.weight(1f))
-            if (track.source == "ONLINE") {
-                AssetIcon(Slot.ADD, Modifier.clickable { vm.downloadCurrent() }.size(24.dp), Aurora.Cyan)
-                Spacer(Modifier.width(22.dp))
-            }
+            Text("${state.playbackSpeed}x", color = Aurora.Cyan, fontSize = 12.sp,
+                fontWeight = FontWeight.Bold, modifier = Modifier.clickable { vm.cyclePlaybackSpeed() })
+            Spacer(Modifier.width(16.dp))
+            Text(state.sleepTimerMinutesLeft?.let { "${it}m" } ?: "Timer", color = if (state.sleepTimerMinutesLeft != null) Aurora.Amber else Aurora.Muted,
+                fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { vm.cycleSleepTimer() })
+            Spacer(Modifier.width(16.dp))
+            Text("Share", color = Aurora.Muted, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.clickable { vm.shareCurrentTrack() })
+            Spacer(Modifier.width(16.dp))
             AssetIcon(Slot.QUEUE, Modifier.clickable { vm.setScreen(Screen.QUEUE) }.size(24.dp), Aurora.Muted)
         }
         Spacer(Modifier.height(20.dp))

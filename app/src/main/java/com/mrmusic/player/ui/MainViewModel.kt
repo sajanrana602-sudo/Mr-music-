@@ -322,6 +322,70 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun clearAiMessage() = _state.update { it.copy(aiMessage = null) }
 
+    // ---------- Playback extras ----------
+
+    fun cyclePlaybackSpeed() {
+        val next = when (_state.value.playbackSpeed) {
+            0.75f -> 1.0f
+            1.0f -> 1.25f
+            1.25f -> 1.5f
+            1.5f -> 2.0f
+            else -> 0.75f
+        }
+        controller?.setPlaybackSpeed(next)
+        _state.update { it.copy(playbackSpeed = next) }
+        snack("Speed ${next}x")
+    }
+
+    fun cycleSleepTimer() {
+        val next = when (_state.value.sleepTimerMinutesLeft) {
+            null -> 15
+            15 -> 30
+            30 -> 60
+            else -> null
+        }
+        sleepTimerJob?.cancel()
+        if (next == null) {
+            _state.update { it.copy(sleepTimerMinutesLeft = null) }
+            snack("Sleep timer off")
+            return
+        }
+        _state.update { it.copy(sleepTimerMinutesLeft = next) }
+        snack("Sleep timer: ${next} min")
+        sleepTimerJob = viewModelScope.launch {
+            var left = next
+            while (left > 0) {
+                delay(60_000)
+                left -= 1
+                _state.update { it.copy(sleepTimerMinutesLeft = left.takeIf { v -> v > 0 }) }
+            }
+            controller?.pause()
+            _state.update { it.copy(sleepTimerMinutesLeft = null, isPlaying = false) }
+            snack("Sleep timer ended")
+        }
+    }
+
+    fun shareCurrentTrack() {
+        val track = _state.value.currentTrack ?: run { snack("No track playing"); return }
+        val text = "Listening to ${track.displayTitle} — ${track.displayArtist} on Mr Music"
+        val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(android.content.Intent.EXTRA_TEXT, text)
+        }
+        val chooser = android.content.Intent.createChooser(intent, "Share track").apply {
+            addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        runCatching { getApplication<Application>().startActivity(chooser) }
+            .onFailure { snack("Could not share") }
+    }
+
+    fun toggleLikeCurrent() {
+        val id = _state.value.currentTrack?.id ?: return
+        toggleLike(id)
+        val liked = _state.value.likedIds.contains(id)
+        snack(if (liked) "Liked" else "Unliked")
+    }
+
     fun recordRecentQuery(q: String) {
         val queries = (listOf(q.trim()) + _state.value.recentQueries).distinct().take(10)
         _state.update { it.copy(recentQueries = queries) }
@@ -471,6 +535,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     // ---------- Online catalog (JioSaavn + YouTube) ----------
 
     private var onlineSearchJob: kotlinx.coroutines.Job? = null
+
+    private var sleepTimerJob: kotlinx.coroutines.Job? = null
     private var onlineQueue: List<com.mrmusic.player.core.model.OnlineTrack> = emptyList()
     private var onlineIndex: Int = -1
     private val onlineById = mutableMapOf<String, com.mrmusic.player.core.model.OnlineTrack>()
