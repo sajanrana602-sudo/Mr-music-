@@ -177,123 +177,54 @@ fun HomeScreen(state: UiState, vm: MainViewModel) {
         verticalArrangement = Arrangement.spacedBy(0.dp)
     ) {
         item {
-            Spacer(Modifier.height(14.dp))
-            SectionTitle("BROWSE BY TAGS")
-            Spacer(Modifier.height(10.dp))
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                val tags = listOf(
-                    "All Songs" to "",
-                    "Trending" to "trending hindi songs",
-                    "Latest" to "latest hindi songs",
-                    "Top Hits" to "top hits hindi",
-                    "Romantic" to "romantic songs",
-                    "Party" to "party songs",
-                    "Lo-Fi" to "lofi songs",
-                    "90s Hits" to "90s bollywood songs",
-                    "Bhakti" to "bhakti songs",
-                    "Punjabi" to "punjabi hits",
-                    "Hip Hop" to "hip hop hindi",
-                    "Sad" to "sad songs",
-                    "Workout" to "workout songs",
-                    "Arijit Singh" to "arijit singh songs",
-                    "Old Songs" to "old hindi songs",
-                    "New Songs" to "new hindi songs 2026",
-                    "English" to "english hits songs",
-                    "Pop" to "pop songs",
-                    "Chill" to "chill songs",
-                    "Devotional" to "devotional songs"
-                )
-                tags.forEach { (label, q) ->
-                    val active = if (q.isBlank()) state.query.isBlank() else state.query.equals(q, ignoreCase = true)
-                    TagTab(label, active) { vm.openTag(q, label) }
-                }
-            }
-            Spacer(Modifier.height(14.dp))
-            Text("MR MUSIC // OFFLINE MUSIC", color = Aurora.Text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(8.dp))
-            StatusPill("LOCAL ZIP ACTIVE · ${Fmt.bytes(size)}")
             Spacer(Modifier.height(20.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("Welcome back,", color = Aurora.Muted, fontSize = 14.sp)
-                    Text(state.settings.profileName, color = Aurora.Text, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            SectionTitle(
+                when (state.homeFilter) {
+                    HomeFilter.ARTISTS -> "ARTISTS"
+                    HomeFilter.ALBUMS -> "ALBUMS"
+                    HomeFilter.DOWNLOADED -> "DOWNLOADED / OFFLINE"
+                    HomeFilter.LIKED -> "LIKED SONGS"
+                    else -> "OFFLINE TRACK MATRIX"
                 }
-                AssetBackdrop(Slot.AVATAR, Modifier.size(46.dp)) {}
-            }
-            Spacer(Modifier.height(18.dp))
-            SearchField(
-                query = "",
-                placeholder = "Search ${tracks.size} tracks inside bundle.zip…",
-                onQuery = { if (it.isNotBlank()) { vm.setQuery(it); vm.setScreen(com.mrmusic.player.core.model.Screen.SEARCH) } },
-                onSearch = {}
             )
             Spacer(Modifier.height(6.dp))
-
-            AssetBackdrop(Slot.CARD, Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp)) {
-                    Text("OFFLINE ZIP ARCHIVE", color = Aurora.Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                    Spacer(Modifier.height(8.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        AssetBackdrop(Slot.ZIP_BADGE, Modifier.size(44.dp)) {}
-                        Spacer(Modifier.width(12.dp))
-                        Column {
-                            Text("bundle.zip • ${Fmt.bytes(size)}", color = Aurora.Text, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                            Text("${tracks.size} Tracks Indexed · Ready Offline", color = Aurora.Muted, fontSize = 12.sp)
+        }
+        when (state.homeFilter) {
+            HomeFilter.ARTISTS -> {
+                val artists = base.groupBy { it.artist.ifBlank { "Unknown Artist" } }.entries.sortedByDescending { it.value.size }
+                itemsIndexed(artists, key = { _, e -> "artist_" + e.key }) { _, (name, items) ->
+                    Row(
+                        Modifier.fillMaxWidth().clickable { vm.setQuery(name); vm.setHomeFilter(HomeFilter.ALL) }.padding(vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(name, color = Aurora.Text, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                            Text("${items.size} songs", color = Aurora.Muted, fontSize = 11.sp)
                         }
-                    }
-                    Spacer(Modifier.height(12.dp))
-                    Text(
-                        "Audio format: MP3 (96%) · LRU Cache: ${Fmt.bytes(state.archive.cacheBytes)} · Memory stream active",
-                        color = Aurora.Muted, fontSize = 10.sp
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    LinearProgressIndicator(
-                        progress = { if (state.isIndexing) state.indexProgress else 1f },
-                        Modifier.fillMaxWidth().height(5.dp),
-                        color = Aurora.Cyan, trackColor = Aurora.Line
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    AssetBackdrop(Slot.PRIMARY_BUTTON, Modifier.fillMaxWidth().height(46.dp).clickable { vm.reindex() }) {
-                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text(
-                                if (state.isIndexing) state.indexMessage.uppercase() else "SCAN ZIP AGAIN // RE-INDEX",
-                                color = Aurora.Text, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp
-                            )
-                        }
+                        Text("Open", color = Aurora.Cyan, fontSize = 11.sp)
                     }
                 }
             }
-            Spacer(Modifier.height(22.dp))
-            SectionTitle("QUICK ACCESS")
-            Spacer(Modifier.height(10.dp))
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
-                QuickCard("Your Daily Mix", "${tracks.size} Offline Tracks", tracks.firstOrNull()) { vm.playRandom() }
-                Spacer(Modifier.width(10.dp))
-                QuickCard("Recently Cached", "${state.archive.cachedTrackCount} Cached", tracks.getOrNull(1)) { vm.playRecentlyCached() }
-                Spacer(Modifier.width(10.dp))
-                QuickCard("Top Played", "Most played", null) { vm.playTopPlayed() }
-                Spacer(Modifier.width(10.dp))
-                QuickCard("AI DJ Mix", if (state.aiBusy) "Thinking…" else "Gemini powered", null) { vm.aiDjMix() }
+            HomeFilter.ALBUMS -> {
+                val albums = base.groupBy { it.album.ifBlank { "Unknown Album" } }.entries.sortedByDescending { it.value.size }
+                itemsIndexed(albums, key = { _, e -> "album_" + e.key }) { _, (name, items) ->
+                    Row(
+                        Modifier.fillMaxWidth().clickable { vm.setQuery(name); vm.setHomeFilter(HomeFilter.ALL) }.padding(vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(name, color = Aurora.Text, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                            Text("${items.size} songs • ${items.firstOrNull()?.artist ?: ""}", color = Aurora.Muted, fontSize = 11.sp, maxLines = 1)
+                        }
+                        Text("Open", color = Aurora.Cyan, fontSize = 11.sp)
+                    }
+                }
             }
-            state.aiMessage?.let {
-                Spacer(Modifier.height(8.dp))
-                Text(it, color = Aurora.Cyan, fontSize = 10.sp)
+            else -> {
+                itemsIndexed(filtered, key = { _, track -> track.id }) { index, track ->
+                    TrackRow(track, modifier = Modifier.enterFromBottom(index).animateItem(), isCurrent = state.currentTrack?.id == track.id, onPlay = { vm.play(track) }, onMore = { vm.openTrackMenu(track) })
+                }
             }
-            Spacer(Modifier.height(22.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip("All Tracks", state.homeFilter == HomeFilter.ALL) { vm.setHomeFilter(HomeFilter.ALL) }
-                FilterChip("Artists", state.homeFilter == HomeFilter.ARTISTS) { vm.setHomeFilter(HomeFilter.ARTISTS) }
-                FilterChip("Albums", state.homeFilter == HomeFilter.ALBUMS) { vm.setHomeFilter(HomeFilter.ALBUMS) }
-                FilterChip("MP3", state.homeFilter == HomeFilter.GENRE) { vm.setHomeFilter(HomeFilter.GENRE) }
-                FilterChip("Liked", state.homeFilter == HomeFilter.LIKED) { vm.setHomeFilter(HomeFilter.LIKED) }
-                FilterChip("Downloads", state.homeFilter == HomeFilter.DOWNLOADED) { vm.setHomeFilter(HomeFilter.DOWNLOADED) }
-            }
-            Spacer(Modifier.height(20.dp))
-            SectionTitle("OFFLINE TRACK MATRIX")
-            Spacer(Modifier.height(6.dp))
-        }
-        itemsIndexed(filtered, key = { _, track -> track.id }) { index, track ->
-            TrackRow(track, modifier = Modifier.enterFromBottom(index).animateItem(), isCurrent = state.currentTrack?.id == track.id, onPlay = { vm.play(track) }, onMore = { vm.openTrackMenu(track) })
         }
         if (state.playlists.isNotEmpty()) {
             item {

@@ -135,9 +135,11 @@ fun TrackMenuSheet(state: UiState, vm: MainViewModel) {
             MenuAction(Slot.PLAY, "Play now") { vm.play(track); vm.closeTrackMenu() }
             MenuAction(Slot.NEXT, "Play next") { vm.playNext(track); vm.closeTrackMenu() }
             MenuAction(Slot.QUEUE, "Add to queue") { vm.addToQueue(track); vm.closeTrackMenu() }
-            MenuAction(Slot.ADD, "Save / download") { vm.downloadCurrent(); vm.closeTrackMenu() }
             MenuAction(Slot.QUEUE, "Add to playlist") { vm.openPlaylistPicker(track); vm.closeTrackMenu() }
             MenuAction(Slot.LIKE, "Like / Unlike") { vm.toggleLike(track.id); vm.closeTrackMenu() }
+            if (track.source == "DOWNLOAD") {
+                MenuAction(Slot.CLEAR, "Delete download") { vm.deleteDownload(track); vm.closeTrackMenu() }
+            }
             Spacer(Modifier.height(12.dp))
             Text("DETAILS", color = Aurora.Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
             Text(

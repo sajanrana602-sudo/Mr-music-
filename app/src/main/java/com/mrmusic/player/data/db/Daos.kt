@@ -27,4 +27,7 @@ interface LibraryDao {
 
     @Query("DELETE FROM tracks")
     suspend fun clear()
+
+    @Query("DELETE FROM tracks WHERE id = :id")
+    suspend fun deleteById(id: String)
 }

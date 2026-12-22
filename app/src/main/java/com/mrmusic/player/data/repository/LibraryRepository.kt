@@ -26,6 +26,8 @@ class LibraryRepository(private val dao: LibraryDao) {
         if (tracks.isNotEmpty()) dao.upsertAll(tracks.map(::toEntity))
     }
 
+    suspend fun deleteById(id: String) = dao.deleteById(id)
+
     private fun toTrack(e: TrackEntity) = Track(
         id = e.id,
         entryName = e.entryName,

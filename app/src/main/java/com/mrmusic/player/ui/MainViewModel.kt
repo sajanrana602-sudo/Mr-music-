@@ -202,6 +202,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun removeFromPlaylist(pid: String, trackId: String) {
         _state.update { it.copy(playlists = it.playlists.map { pl -> if (pl.id == pid) pl.copy(trackIds = pl.trackIds - trackId) else pl }) }
+        persistPlaylists()
     }
 
     fun deletePlaylist(pid: String) {
@@ -214,6 +215,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun openPlaylistPicker(track: Track) = _state.update { it.copy(playlistPickerTrack = track) }
     fun closePlaylistPicker() = _state.update { it.copy(playlistPickerTrack = null) }
+
+    fun deleteDownload(track: Track) = viewModelScope.launch {
+        if (track.source != "DOWNLOAD") { snack("Only downloaded songs can be deleted here"); return@launch }
+        runCatching {
+            track.localUri?.let { path -> val f = File(path.removePrefix("file://")); if (f.exists()) f.delete() }
+            track.thumbnailPath?.let { p -> File(p).takeIf { it.exists() }?.delete() }
+            container.library.deleteById(track.id)
+        }.onSuccess { snack("Deleted download") }
+            .onFailure { snack("Could not delete download") }
+    }
 
     fun addTrackToPlaylist(playlistId: String, trackId: String) {
         _state.update {

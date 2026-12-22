@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.core.content.FileProvider
+import com.mrmusic.player.core.model.DEFAULT_GITHUB_OWNER
 import com.mrmusic.player.core.model.UpdateInfo
 import com.mrmusic.player.core.util.Fmt
 import com.mrmusic.player.core.util.isNewerVersion
@@ -33,54 +34,75 @@ class UpdateRepository(
     suspend fun check(): UpdateInfo = withContext(Dispatchers.IO) {
         val owner = settings.settings.value.githubOwner.trim()
             .removePrefix("@").removeSuffix("/").substringBefore(" ")
-            .takeIf { it.matches(Regex("[A-Za-z0-9-]+")) }
-            ?: com.mrmusic.player.core.model.DEFAULT_GITHUB_OWNER
-        if (owner.isBlank()) {
-            return@withContext UpdateInfo(error = "Set the GitHub owner in Settings → App Updates first.")
-        }
-        val url = "https://api.github.com/repos/$owner/$repoName/releases/latest"
-        val request = Request.Builder()
-            .url(url)
-            .header("Accept", "application/vnd.github+json")
-            .header("User-Agent", "Mr-Music-OTA")
-            .build()
+            .ifBlank { DEFAULT_GITHUB_OWNER }
+        val apiUrl = "https://api.github.com/repos/$owner/$repoName/releases/latest"
         try {
-            val body = client.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) {
-                    return@withContext UpdateInfo(error = "GitHub returned HTTP ${response.code}")
-                }
-                response.body?.string().orEmpty()
-            }
-            val release = JSONObject(body)
-            val tag = release.optString("tag_name").ifBlank { release.optString("name") }
-            val newer = tag.isNotBlank() && isNewerVersion(tag, installedVersion)
-            val assets = release.optJSONArray("assets")
-            var apkUrl = ""
-            var apkName = ""
-            if (assets != null) {
-                for (i in 0 until assets.length()) {
-                    val asset = assets.optJSONObject(i) ?: continue
-                    val name = asset.optString("name")
-                    if (name.endsWith(".apk", ignoreCase = true)) {
-                        apkUrl = asset.optString("browser_download_url")
-                        apkName = name
-                        break
+            val request = Request.Builder().url(apiUrl)
+                .header("Accept", "application/vnd.github+json")
+                .header("User-Agent", "MrMusic-Updater")
+                .build()
+            client.newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                if (response.isSuccessful) {
+                    val json = JSONObject(body)
+                    val tag = json.optString("tag_name", "")
+                    if (tag.isBlank()) return@withContext UpdateInfo(error = "Latest release has no tag")
+                    if (tag == settings.settings.value.snoozedVersion) return@withContext UpdateInfo()
+                    val isNewer = tag.removePrefix("v") != installedVersion.removePrefix("v") &&
+                        isNewerVersion(tag, installedVersion)
+                    val asset = json.optJSONArray("assets")?.let { arr ->
+                        (0 until arr.length()).asSequence()
+                            .map { arr.getJSONObject(it) }
+                            .firstOrNull { it.optString("name").endsWith(".apk") }
                     }
+                    val apkUrl = asset?.optString("browser_download_url").orEmpty()
+                        .ifBlank { "https://github.com/$owner/$repoName/releases/latest/download/app-debug.apk" }
+                    val notes = json.optString("body", "").take(500)
+                    val title = json.optString("name", tag)
+                    val checksum = extractChecksum(notes)
+                    return@withContext UpdateInfo(
+                        available = isNewer,
+                        tagName = tag,
+                        title = title,
+                        body = notes,
+                        apkUrl = apkUrl,
+                        checksum = checksum
+                    )
                 }
+                val fallback = runCatching { checkViaRedirect(owner) }.getOrNull()
+                if (fallback != null) return@withContext fallback
+                val msg = when (response.code) {
+                    403 -> "GitHub rate limit. Try again later or install APK manually."
+                    404 -> "No GitHub release found for $owner/$repoName yet."
+                    else -> "GitHub HTTP ${response.code}"
+                }
+                return@withContext UpdateInfo(error = msg)
             }
-            val notes = release.optString("body")
-            val checksum = Regex("""\b[a-fA-F0-9]{64}\b""").find(notes)?.value ?: ""
-            UpdateInfo(
-                available = newer,
+        } catch (t: Throwable) {
+            val fallback = runCatching { checkViaRedirect(owner) }.getOrNull()
+            if (fallback != null) return@withContext fallback
+            return@withContext UpdateInfo(error = t.message ?: "Update check failed")
+        }
+    }
+
+    private fun checkViaRedirect(owner: String): UpdateInfo? {
+        val latestUrl = "https://github.com/$owner/$repoName/releases/latest"
+        val req = Request.Builder().url(latestUrl).header("User-Agent", "MrMusic-Updater").build()
+        client.newCall(req).execute().use { response ->
+            if (!response.isSuccessful) return null
+            val tag = response.request.url.pathSegments.lastOrNull().orEmpty()
+            if (tag.isBlank() || tag == "latest") return null
+            if (tag == settings.settings.value.snoozedVersion) return UpdateInfo()
+            val isNewer = tag.removePrefix("v") != installedVersion.removePrefix("v") && isNewerVersion(tag, installedVersion)
+            val apkUrl = "https://github.com/$owner/$repoName/releases/download/$tag/app-debug.apk"
+            return UpdateInfo(
+                available = isNewer,
                 tagName = tag,
-                title = release.optString("name").ifBlank { tag },
-                body = notes,
+                title = "Mr Music $tag",
+                body = "New version $tag is available.",
                 apkUrl = apkUrl,
-                checksum = checksum,
-                error = if (newer && apkUrl.isBlank()) "Release has no APK asset." else ""
+                checksum = ""
             )
-        } catch (e: Exception) {
-            UpdateInfo(error = "Update check failed (offline or rate-limited): ${e.message ?: "unknown error"}")
         }
     }
 
@@ -116,6 +138,11 @@ class UpdateRepository(
 
     fun verify(file: File, expected: String): Boolean =
         expected.isBlank() || Fmt.sha256(file)?.equals(expected, ignoreCase = true) == true
+
+    private fun extractChecksum(notes: String): String {
+        val m = Regex("(?i)sha-?256\\s*:?\\s*([a-fA-F0-9]{64})").find(notes)
+        return m?.groupValues?.getOrNull(1).orEmpty()
+    }
 
     fun install(file: File) {
         val uri: Uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
