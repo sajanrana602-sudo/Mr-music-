@@ -15,6 +15,8 @@ class OnlineRepository(
     private val youTube: YouTubeProvider
 ) {
     private var jioPage = 0
+    private val streamCache = mutableMapOf<String, Pair<Long, StreamSource>>()
+    private val cacheTtlMs = 30 * 60 * 1000L
 
     suspend fun search(query: String, source: String, loadMore: Boolean): OnlinePage = coroutineScope {
         if (query.isBlank()) return@coroutineScope OnlinePage()
@@ -49,10 +51,16 @@ class OnlineRepository(
         merge(jioResults, ytResults, ::dedupeKey)
     }
 
-    suspend fun resolve(track: OnlineTrack): StreamSource? = when (track.source) {
-        "JIOSAAVN" -> jioSaavn.resolve(track)
-        "YOUTUBE" -> youTube.resolve(track)
-        else -> null
+    suspend fun resolve(track: OnlineTrack): StreamSource? {
+        val now = System.currentTimeMillis()
+        streamCache[track.id]?.let { (ts, src) -> if (now - ts < cacheTtlMs) return src }
+        val resolved = when (track.source) {
+            "JIOSAAVN" -> jioSaavn.resolve(track)
+            "YOUTUBE" -> youTube.resolve(track)
+            else -> null
+        }
+        if (resolved != null) streamCache[track.id] = now to resolved
+        return resolved
     }
 
     private fun dedupeKey(track: OnlineTrack) = track.title.lowercase() + "|" + track.artist.lowercase()

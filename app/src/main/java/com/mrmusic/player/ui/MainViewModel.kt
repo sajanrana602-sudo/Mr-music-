@@ -570,6 +570,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _state.update { it.copy(recentIds = emptyList()) }
     }
 
+    fun clearCache() = viewModelScope.launch {
+        withContext(Dispatchers.IO) { container.extraction.clear() }
+        refreshHealth()
+        snack("Cache cleared")
+    }
+
     /** Keeps the recently played list (most recent first, capped at 20). */
     fun recordPlay(id: String) {
         val current = _state.value.recentIds

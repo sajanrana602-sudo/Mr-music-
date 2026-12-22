@@ -98,7 +98,7 @@ fun SettingsScreen(state: UiState, vm: MainViewModel, onPickZip: () -> Unit, onS
                         ) { Text("IMPORT", color = Aurora.Text, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
                     })
                     Divider()
-                    SettingRow("Auto-Index on Launch", "Scan ZIP on start", trailing = {
+                    SettingRow("Auto-Index on Launch", "Auto scan library on start", trailing = {
                         GlassSwitch(settings.autoIndex) { vm.updateSettings { s -> s.copy(autoIndex = it) } }
                     })
                     Divider()
