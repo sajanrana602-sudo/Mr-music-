@@ -13,8 +13,8 @@ android {
         applicationId = "com.mrmusic.player"
         minSdk = 24
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 18
+        versionName = "1.0.18"
     }
 
     buildTypes {
