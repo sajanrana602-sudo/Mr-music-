@@ -531,7 +531,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun mediaItemFor(track: Track, mime: String? = null): MediaItem {
         val uri = if (!track.localUri.isNullOrBlank()) {
-            Uri.parse(track.localUri)
+            val raw = track.localUri
+            when {
+                raw.startsWith("content://") || raw.startsWith("file://") || raw.startsWith("http") -> Uri.parse(raw)
+                raw.startsWith("/") -> Uri.fromFile(File(raw))
+                else -> Uri.parse(raw)
+            }
         } else {
             val encoded = URLEncoder.encode(track.entryName, "UTF-8")
             "mrmusic://track/${track.id}".toUri()
@@ -779,7 +784,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Saves an online track to the offline library (LRU-exempt filesDir/online). */
-    fun downloadOnline(track: com.mrmusic.player.core.model.OnlineTrack) = viewModelScope.launch {
+    fun downloadOnline(track: com.mrmusic.player.core.model.OnlineTrack, addToPlaylist: Boolean = false) = viewModelScope.launch {
+        val existing = _state.value.tracks.firstOrNull { it.id == track.id && (it.source == "DOWNLOAD" || !it.localUri.isNullOrBlank()) }
+        if (existing != null) {
+            snack("Already saved: ${existing.displayTitle}")
+            if (addToPlaylist) openPlaylistPicker(existing)
+            return@launch
+        }
         snack("Downloading ${track.displayTitle}…")
         val stream = container.online.resolve(track)
         if (stream == null) {
@@ -791,7 +802,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             snack("Download failed")
         } else {
             container.library.insert(saved)
-            snack("Saved for offline: ${track.displayTitle}")
+            snack("Saved offline: ${saved.displayTitle}")
+            if (addToPlaylist) openPlaylistPicker(saved)
         }
     }
 
