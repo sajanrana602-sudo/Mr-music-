@@ -16,6 +16,12 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -130,6 +136,7 @@ fun TrackMenuSheet(state: UiState, vm: MainViewModel) {
             MenuAction(Slot.NEXT, "Play next") { vm.playNext(track); vm.closeTrackMenu() }
             MenuAction(Slot.QUEUE, "Add to queue") { vm.addToQueue(track); vm.closeTrackMenu() }
             MenuAction(Slot.ADD, "Save / download") { vm.downloadCurrent(); vm.closeTrackMenu() }
+            MenuAction(Slot.QUEUE, "Add to playlist") { vm.openPlaylistPicker(track); vm.closeTrackMenu() }
             MenuAction(Slot.LIKE, "Like / Unlike") { vm.toggleLike(track.id); vm.closeTrackMenu() }
             Spacer(Modifier.height(12.dp))
             Text("DETAILS", color = Aurora.Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
@@ -172,14 +179,56 @@ fun OnlineTrackMenuSheet(state: UiState, vm: MainViewModel) {
 }
 
 @Composable
+fun PlaylistPickerDialog(state: UiState, vm: MainViewModel) {
+    val track = state.playlistPickerTrack ?: return
+    AlertDialog(
+        onDismissRequest = { vm.closePlaylistPicker() },
+        title = { Text("Add to playlist", color = Aurora.Text) },
+        text = {
+            Column {
+                if (state.playlists.isEmpty()) {
+                    Text("No playlists yet. Create one from Home.", color = Aurora.Muted, fontSize = 12.sp)
+                } else {
+                    state.playlists.forEach { pl ->
+                        Row(
+                            Modifier.fillMaxWidth().clickable { vm.addTrackToPlaylist(pl.id, track.id); vm.closePlaylistPicker() }.padding(vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(pl.name, color = Aurora.Text, fontSize = 14.sp)
+                            Spacer(Modifier.weight(1f))
+                            Text("${pl.trackIds.size}", color = Aurora.Muted, fontSize = 11.sp)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { vm.closePlaylistPicker() }) { Text("Close") } },
+        containerColor = Aurora.Surface
+    )
+}
+
+@Composable
 fun PlaylistDetailDialog(state: UiState, vm: MainViewModel) {
     val pl = state.playlists.firstOrNull { it.id == state.playlistDetailId } ?: return
     val tracks = pl.trackIds.mapNotNull { id -> state.tracks.firstOrNull { it.id == id } }
+    var name by remember(pl.id) { mutableStateOf(pl.name) }
     AlertDialog(
         onDismissRequest = { vm.closePlaylistDetail() },
         title = { Text(pl.name, color = Aurora.Text) },
         text = {
             Column {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    singleLine = true,
+                    label = { Text("Playlist name") },
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = Aurora.Text, unfocusedTextColor = Aurora.Text,
+                        focusedBorderColor = Aurora.Purple, unfocusedBorderColor = Aurora.Line,
+                        cursorColor = Aurora.Cyan
+                    )
+                )
+                Spacer(Modifier.height(8.dp))
                 Text("${tracks.size} tracks", color = Aurora.Muted, fontSize = 12.sp)
                 Spacer(Modifier.height(10.dp))
                 tracks.take(20).forEach { t ->
@@ -192,7 +241,10 @@ fun PlaylistDetailDialog(state: UiState, vm: MainViewModel) {
             }
         },
         confirmButton = {
-            TextButton(onClick = { vm.playPlaylist(pl.id); vm.closePlaylistDetail() }) { Text("Play all") }
+            Row {
+                TextButton(onClick = { vm.renamePlaylist(pl.id, name) }) { Text("Rename") }
+                TextButton(onClick = { vm.playPlaylist(pl.id); vm.closePlaylistDetail() }) { Text("Play all") }
+            }
         },
         dismissButton = {
             Row {

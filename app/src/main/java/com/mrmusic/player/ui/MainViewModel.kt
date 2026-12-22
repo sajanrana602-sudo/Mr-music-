@@ -210,6 +210,18 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun openPlaylistDetail(id: String) = _state.update { it.copy(playlistDetailId = id) }
     fun closePlaylistDetail() = _state.update { it.copy(playlistDetailId = null) }
 
+    fun openPlaylistPicker(track: Track) = _state.update { it.copy(playlistPickerTrack = track) }
+    fun closePlaylistPicker() = _state.update { it.copy(playlistPickerTrack = null) }
+
+    fun addTrackToPlaylist(playlistId: String, trackId: String) {
+        _state.update {
+            it.copy(playlists = it.playlists.map { p ->
+                if (p.id == playlistId && trackId !in p.trackIds) p.copy(trackIds = p.trackIds + trackId) else p
+            })
+        }
+        snack("Added to playlist")
+    }
+
     fun playPlaylist(id: String) {
         val pl = _state.value.playlists.firstOrNull { it.id == id } ?: return
         val tracks = pl.trackIds.mapNotNull { tid -> _state.value.tracks.firstOrNull { it.id == tid } }

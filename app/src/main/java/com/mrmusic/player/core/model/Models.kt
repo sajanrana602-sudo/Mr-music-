@@ -151,6 +151,7 @@ data class UiState(
     val watchLaterIds: List<String> = emptyList(),
     val watchLaterTracks: List<OnlineTrack> = emptyList(),
     val playlistDetailId: String? = null,
+    val playlistPickerTrack: Track? = null,
     // AI (Gemini)
     val aiBusy: Boolean = false,
     val aiMessage: String? = null,

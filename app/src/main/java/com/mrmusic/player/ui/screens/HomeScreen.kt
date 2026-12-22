@@ -169,6 +169,7 @@ fun HomeScreen(state: UiState, vm: MainViewModel) {
         val topTrack = state.tracks.firstOrNull { it.id == state.recentIds.first() }
         if (topTrack != null) state.tracks.filter { it.artist == topTrack.artist }.take(8) else emptyList()
     } else emptyList()
+    val downloadedTracks = state.tracks.filter { it.source == "DOWNLOAD" || (it.source != "ONLINE" && !it.localUri.isNullOrBlank()) }
 
     LazyColumn(
         Modifier.fillMaxSize().padding(horizontal = 20.dp),
@@ -317,6 +318,16 @@ fun HomeScreen(state: UiState, vm: MainViewModel) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text("NEW PLAYLIST", color = Aurora.Text, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
+            }
+        }
+        if (downloadedTracks.isNotEmpty()) {
+            item {
+                Spacer(Modifier.height(16.dp))
+                SectionTitle("DOWNLOADED / SAVED OFFLINE")
+                Spacer(Modifier.height(6.dp))
+            }
+            itemsIndexed(downloadedTracks.take(20), key = { _, track -> "dl_" + track.id }) { index, track ->
+                TrackRow(track, modifier = Modifier.enterFromBottom(index).animateItem(), isCurrent = state.currentTrack?.id == track.id, onPlay = { vm.play(track) }, onMore = { vm.openTrackMenu(track) })
             }
         }
         if (state.watchLaterTracks.isNotEmpty()) {
