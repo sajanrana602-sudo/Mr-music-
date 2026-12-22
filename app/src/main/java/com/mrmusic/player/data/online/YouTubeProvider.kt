@@ -61,7 +61,10 @@ class YouTubeProvider(private val client: OkHttpClient) {
             val extractor = searchExtractor ?: return@withContext OnlinePage()
             val page = if (loadMore && searchNext != null) extractor.getPage(searchNext) else extractor.initialPage
             searchNext = page.nextPage
-            OnlinePage(page.items.filterIsInstance<StreamInfoItem>().map(::toOnlineTrack), searchNext != null)
+            val tracks = page.items.filterIsInstance<StreamInfoItem>()
+                .filter { it.duration in 30..900 } // prefer actual songs (30s-15m), skip very long mixes
+                .map(::toOnlineTrack)
+            OnlinePage(tracks, searchNext != null)
         } catch (_: Exception) {
             OnlinePage()
         }
@@ -74,17 +77,17 @@ class YouTubeProvider(private val client: OkHttpClient) {
         try {
             ensureInit()
             val extractor = getTrendingExtractor()
-            if (extractor == null) return@withContext search("trending music", loadMore)
+            if (extractor == null) return@withContext search("latest hindi songs official", loadMore)
             val page = if (loadMore && trendingNext != null) extractor.getPage(trendingNext) else extractor.initialPage
             trendingNext = page.nextPage
             val tracks = page.items.filterIsInstance<StreamInfoItem>()
                 .filter { it.duration > 0 && it.duration < 3600 }
                 .map(::toOnlineTrack)
-            if (tracks.isEmpty()) return@withContext search("trending music", loadMore)
+            if (tracks.isEmpty()) return@withContext search("latest hindi songs official", loadMore)
             OnlinePage(tracks, trendingNext != null)
         } catch (_: Exception) {
             try {
-                return@withContext search("trending music", loadMore)
+                return@withContext search("latest hindi songs official", loadMore)
             } catch (_: Exception) {
                 OnlinePage()
             }

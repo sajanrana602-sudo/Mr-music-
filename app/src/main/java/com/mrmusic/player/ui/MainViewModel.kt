@@ -172,7 +172,19 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** Applies a quick filter chip (Trending, 90s & Classics, Bollywood Mix, …) without typing a search. */
     fun applyQuickFilter(query: String) {
         setQuery(query)
-        searchOnline(query)
+        searchOnline(query, immediate = true)
+    }
+
+    /** Opens a browse tag: loads matching songs and shows them on Search screen. */
+    fun openTag(query: String, label: String) {
+        val q = query.trim()
+        _state.update { it.copy(query = q) }
+        searchOnline(q, immediate = true)
+        if (q.isNotBlank()) {
+            _state.update { it.copy(screen = Screen.SEARCH) }
+        } else {
+            _state.update { it.copy(screen = Screen.HOME) }
+        }
     }
     fun setHomeFilter(filter: HomeFilter) = _state.update { it.copy(homeFilter = filter) }
     fun setSortMode(mode: com.mrmusic.player.core.model.SortMode) = _state.update { it.copy(sortMode = mode) }
@@ -558,7 +570,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private var onlineIndex: Int = -1
     private val onlineById = mutableMapOf<String, com.mrmusic.player.core.model.OnlineTrack>()
 
-    fun searchOnline(query: String, loadMore: Boolean = false) {
+    fun searchOnline(query: String, loadMore: Boolean = false, immediate: Boolean = false) {
         if (loadMore) {
             loadMoreOnline()
             return
@@ -571,9 +583,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         onlineSearchJob = viewModelScope.launch {
-            delay(450)
+            if (!immediate) delay(450)
             if (!query.isBlank()) recordRecentQuery(query)
-        _state.update { it.copy(isOnlineSearching = true, onlineError = null, onlineHasMore = true) }
+            _state.update { it.copy(isOnlineSearching = true, onlineError = null, onlineHasMore = true) }
             val page = container.online.search(query, _state.value.onlineSource, loadMore = false)
             _state.update {
                 it.copy(

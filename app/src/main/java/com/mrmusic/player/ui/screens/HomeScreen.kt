@@ -175,7 +175,38 @@ fun HomeScreen(state: UiState, vm: MainViewModel) {
         verticalArrangement = Arrangement.spacedBy(0.dp)
     ) {
         item {
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(14.dp))
+            SectionTitle("BROWSE BY TAGS")
+            Spacer(Modifier.height(10.dp))
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val tags = listOf(
+                    "All Songs" to "",
+                    "Trending" to "trending hindi songs",
+                    "Latest" to "latest hindi songs",
+                    "Top Hits" to "top hits hindi",
+                    "Romantic" to "romantic songs",
+                    "Party" to "party songs",
+                    "Lo-Fi" to "lofi songs",
+                    "90s Hits" to "90s bollywood songs",
+                    "Bhakti" to "bhakti songs",
+                    "Punjabi" to "punjabi hits",
+                    "Hip Hop" to "hip hop hindi",
+                    "Sad" to "sad songs",
+                    "Workout" to "workout songs",
+                    "Arijit Singh" to "arijit singh songs",
+                    "Old Songs" to "old hindi songs",
+                    "New Songs" to "new hindi songs 2026",
+                    "English" to "english hits songs",
+                    "Pop" to "pop songs",
+                    "Chill" to "chill songs",
+                    "Devotional" to "devotional songs"
+                )
+                tags.forEach { (label, q) ->
+                    val active = if (q.isBlank()) state.query.isBlank() else state.query.equals(q, ignoreCase = true)
+                    TagTab(label, active) { vm.openTag(q, label) }
+                }
+            }
+            Spacer(Modifier.height(14.dp))
             Text("MR MUSIC // OFFLINE MUSIC", color = Aurora.Text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
             StatusPill("LOCAL ZIP ACTIVE · ${Fmt.bytes(size)}")
@@ -194,29 +225,6 @@ fun HomeScreen(state: UiState, vm: MainViewModel) {
                 onQuery = { if (it.isNotBlank()) { vm.setQuery(it); vm.setScreen(com.mrmusic.player.core.model.Screen.SEARCH) } },
                 onSearch = {}
             )
-            Spacer(Modifier.height(14.dp))
-            SectionTitle("BROWSE BY TAGS")
-            Spacer(Modifier.height(10.dp))
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                val tags = listOf(
-                    "All Songs" to "",
-                    "Trending" to "trending hindi songs",
-                    "Latest" to "latest hindi songs",
-                    "Romantic" to "romantic songs",
-                    "Party" to "party songs",
-                    "Lo-Fi" to "lofi songs",
-                    "90s" to "90s bollywood songs",
-                    "Bhakti" to "bhakti songs",
-                    "Punjabi" to "punjabi hits",
-                    "Hip Hop" to "hip hop songs",
-                    "Sad" to "sad songs",
-                    "Workout" to "workout songs"
-                )
-                tags.forEach { (label, q) ->
-                    val active = if (q.isBlank()) state.query.isBlank() else state.query.equals(q, ignoreCase = true)
-                    TagTab(label, active) { vm.applyQuickFilter(q) }
-                }
-            }
             Spacer(Modifier.height(6.dp))
 
             AssetBackdrop(Slot.CARD, Modifier.fillMaxWidth()) {
