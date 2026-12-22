@@ -101,6 +101,27 @@ fun FilterChip(text: String, active: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
+fun TagTab(text: String, active: Boolean, onClick: () -> Unit) {
+    val background by animateColorAsState(
+        if (active) Aurora.Purple.copy(0.35f) else Color.White.copy(0.06f), label = "tagBg"
+    )
+    val borderColor by animateColorAsState(
+        if (active) Aurora.Cyan.copy(0.8f) else Aurora.Line, label = "tagBorder"
+    )
+    val textColor by animateColorAsState(if (active) Aurora.Text else Aurora.Muted, label = "tagText")
+    Box(
+        Modifier
+            .size(width = 78.dp, height = 56.dp)
+            .background(background, RoundedCornerShape(14.dp))
+            .border(1.dp, borderColor, RoundedCornerShape(14.dp))
+            .pressClick(scaleDown = 0.95f, onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(text, color = textColor, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, lineHeight = 14.sp)
+    }
+}
+
+@Composable
 fun BigFilterChip(text: String, active: Boolean, onClick: () -> Unit) {
     val background by animateColorAsState(
         if (active) Aurora.Purple.copy(0.28f) else Color.White.copy(0.05f), label = "chipBg"
@@ -173,16 +194,30 @@ fun HomeScreen(state: UiState, vm: MainViewModel) {
                 onQuery = { if (it.isNotBlank()) { vm.setQuery(it); vm.setScreen(com.mrmusic.player.core.model.Screen.SEARCH) } },
                 onSearch = {}
             )
-            Spacer(Modifier.height(18.dp))
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
-                BigFilterChip("All Songs", state.query.isBlank()) { vm.applyQuickFilter("") }
-                BigFilterChip("Trending", state.query == "trending") { vm.applyQuickFilter("trending") }
-                BigFilterChip("Latest", state.query.isBlank()) { vm.applyQuickFilter("") }
-                BigFilterChip("90s & Classics", state.query == "90s") { vm.applyQuickFilter("90s") }
-                BigFilterChip("Bollywood Mix", state.query == "bollywood") { vm.applyQuickFilter("bollywood") }
-                BigFilterChip("Chill / Lo-Fi", state.query == "lofi") { vm.applyQuickFilter("lofi") }
-                BigFilterChip("Acoustic Hits", state.query == "acoustic") { vm.applyQuickFilter("acoustic") }
+            Spacer(Modifier.height(14.dp))
+            SectionTitle("BROWSE BY TAGS")
+            Spacer(Modifier.height(10.dp))
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val tags = listOf(
+                    "All Songs" to "",
+                    "Trending" to "trending hindi songs",
+                    "Latest" to "latest hindi songs",
+                    "Romantic" to "romantic songs",
+                    "Party" to "party songs",
+                    "Lo-Fi" to "lofi songs",
+                    "90s" to "90s bollywood songs",
+                    "Bhakti" to "bhakti songs",
+                    "Punjabi" to "punjabi hits",
+                    "Hip Hop" to "hip hop songs",
+                    "Sad" to "sad songs",
+                    "Workout" to "workout songs"
+                )
+                tags.forEach { (label, q) ->
+                    val active = if (q.isBlank()) state.query.isBlank() else state.query.equals(q, ignoreCase = true)
+                    TagTab(label, active) { vm.applyQuickFilter(q) }
+                }
             }
+            Spacer(Modifier.height(6.dp))
 
             AssetBackdrop(Slot.CARD, Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp)) {

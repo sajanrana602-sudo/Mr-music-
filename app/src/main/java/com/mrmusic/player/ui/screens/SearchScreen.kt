@@ -120,7 +120,7 @@ fun SearchScreen(state: UiState, vm: MainViewModel) {
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip("Format: MP3 (${state.tracks.count { it.codec == "MP3" }})", state.searchFilter == SearchFilter.FORMAT) { vm.setSearchFilter(SearchFilter.FORMAT) }
-                FilterChip("Format: M4A (${state.tracks.count { it.codec == "M4A" }})", false) {}
+                FilterChip("Format: M4A (${state.tracks.count { it.codec == "M4A" }})", query.equals("M4A", true)) { vm.setQuery("M4A") }
             }
             Spacer(Modifier.height(20.dp))
             if (artistMatch != null) {
@@ -193,13 +193,13 @@ fun SearchScreen(state: UiState, vm: MainViewModel) {
             SectionTitle("BROWSE BY TAGS")
             Spacer(Modifier.height(10.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                TagCard("Acoustic Hits", "12", listOf(Aurora.Teal, Aurora.Cyan), Modifier.weight(1f)) { vm.setQuery("acoustic") }
-                TagCard("90s & Classics", "08", listOf(Aurora.Pink, Aurora.Purple), Modifier.weight(1f)) { vm.setQuery("90s") }
+                TagCard("Acoustic Hits", "12", listOf(Aurora.Teal, Aurora.Cyan), Modifier.weight(1f)) { vm.applyQuickFilter("acoustic") }
+                TagCard("90s & Classics", "08", listOf(Aurora.Pink, Aurora.Purple), Modifier.weight(1f)) { vm.applyQuickFilter("90s") }
             }
             Spacer(Modifier.height(10.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                TagCard("Bollywood Mix", "16", listOf(Aurora.Amber, Aurora.Pink), Modifier.weight(1f)) { vm.setQuery("bollywood") }
-                TagCard("Chill / Lo-Fi", "12", listOf(Aurora.Cyan, Aurora.Purple), Modifier.weight(1f)) { vm.setQuery("lofi") }
+                TagCard("Bollywood Mix", "16", listOf(Aurora.Amber, Aurora.Pink), Modifier.weight(1f)) { vm.applyQuickFilter("bollywood") }
+                TagCard("Chill / Lo-Fi", "12", listOf(Aurora.Cyan, Aurora.Purple), Modifier.weight(1f)) { vm.applyQuickFilter("lofi") }
             }
             Spacer(Modifier.height(24.dp))
         }
