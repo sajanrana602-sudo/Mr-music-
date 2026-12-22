@@ -59,7 +59,7 @@ data class AppSettings(
 )
 
 data class ArchiveInfo(
-    val name: String = "bundle.zip",
+    val name: String = "Local Library",
     val totalBytes: Long = 0L,
     val indexedAt: Long = 0L,
     val trackCount: Int = 0,

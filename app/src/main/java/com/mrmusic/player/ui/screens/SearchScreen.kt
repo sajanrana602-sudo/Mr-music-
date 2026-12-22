@@ -77,7 +77,7 @@ fun SearchScreen(state: UiState, vm: MainViewModel) {
         item {
             Spacer(Modifier.height(18.dp))
             Text("SEARCH EVERYTHING", color = Aurora.Text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-            Text("${state.tracks.size} offline tracks in bundle.zip · online catalog", color = Aurora.Muted, fontSize = 12.sp)
+            Text("${state.tracks.size} offline tracks · online catalog", color = Aurora.Muted, fontSize = 12.sp)
             Spacer(Modifier.height(16.dp))
             SearchField(query, "Search title, artist, album, format…", { vm.setQuery(it) }, {})
             Spacer(Modifier.height(8.dp))

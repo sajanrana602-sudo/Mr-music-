@@ -23,36 +23,7 @@ class ArchiveManager(private val context: Context) {
         thumbsDir.mkdirs()
     }
 
-    fun assetBundleExists(): Boolean = try {
-        context.assets.open("bundle.zip").close()
-        true
-    } catch (_: Exception) {
-        false
-    }
-
-    suspend fun ensureBundledArchive(onProgress: (Float) -> Unit): File? = withContext(Dispatchers.IO) {
-        if (localZip.exists() && localZip.length() > 0L) return@withContext localZip
-        try {
-            context.assets.open("bundle.zip").use { input ->
-                FileOutputStream(localZip).use { out ->
-                    val buffer = ByteArray(64 * 1024)
-                    var total = 0L
-                    while (true) {
-                        val read = input.read(buffer)
-                        if (read <= 0) break
-                        out.write(buffer, 0, read)
-                        total += read
-                    }
-                    onProgress(1f)
-                    localZip.length().takeIf { it > 0 } ?: total
-                }
-            }
-            localZip
-        } catch (_: Exception) {
-            if (localZip.exists()) localZip.delete()
-            null
-        }
-    }
+    // Bundled ZIP asset removed by design.
 
     suspend fun usePickedZip(uri: Uri): File? = withContext(Dispatchers.IO) {
         try {

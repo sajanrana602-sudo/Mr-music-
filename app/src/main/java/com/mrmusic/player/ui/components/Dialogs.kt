@@ -43,7 +43,7 @@ fun PlacementDialog(state: UiState, vm: MainViewModel) {
         text = {
             Column {
                 Text(
-                    "Confirm your 44 drawables are in app/src/main/res/drawable/ and bundle.zip is in app/src/main/assets/bundle.zip.",
+                    "Confirm your app assets are set up correctly.",
                     color = Aurora.Muted, fontSize = 13.sp
                 )
                 Spacer(Modifier.height(12.dp))

@@ -53,8 +53,8 @@ fun ArchiveMatrixScreen(state: UiState, vm: MainViewModel, onPickZip: () -> Unit
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         item {
             Spacer(Modifier.height(18.dp))
-            Text("ZIP ARCHIVE MATRIX", color = Aurora.Text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-            Text("Manage offline audio bundle", color = Aurora.Muted, fontSize = 12.sp)
+            Text("LIBRARY STORAGE", color = Aurora.Text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Text("Manage offline music library", color = Aurora.Muted, fontSize = 12.sp)
             Spacer(Modifier.height(10.dp))
             StatusPill("STATUS: ${archive.status.uppercase()}", Aurora.Purple)
             Spacer(Modifier.height(18.dp))
@@ -68,7 +68,7 @@ fun ArchiveMatrixScreen(state: UiState, vm: MainViewModel, onPickZip: () -> Unit
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 AssetIcon(Slot.ZIP_BADGE, Modifier.size(24.dp), Aurora.Cyan)
                                 Spacer(Modifier.width(8.dp))
-                                Text("bundle.zip", color = Aurora.Text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                                Text("Local Library", color = Aurora.Text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                             }
                             Text(Fmt.bytes(archive.totalBytes.takeIf { it > 0 } ?: archive.localZipBytes), color = Aurora.Muted, fontSize = 12.sp)
                             Spacer(Modifier.height(10.dp))
@@ -76,7 +76,7 @@ fun ArchiveMatrixScreen(state: UiState, vm: MainViewModel, onPickZip: () -> Unit
                                 java.text.SimpleDateFormat("hh:mm a", java.util.Locale.getDefault()).format(java.util.Date(archive.indexedAt))
                             else "Never"
                             Text("Last Indexed: $indexedLabel", color = Aurora.Muted, fontSize = 10.sp)
-                            Text("Storage Integrity: 100% OK • No server needed", color = Aurora.Teal, fontSize = 10.sp)
+                            Text("Storage Integrity: OK • Offline ready", color = Aurora.Teal, fontSize = 10.sp)
                         }
                         CountRing(archive.trackCount)
                     }
@@ -100,12 +100,7 @@ fun ArchiveMatrixScreen(state: UiState, vm: MainViewModel, onPickZip: () -> Unit
                     )
                     Text("${archive.cachedTrackCount} Track${if (archive.cachedTrackCount == 1) "" else "s"} Active", color = Aurora.Muted, fontSize = 10.sp)
                     Spacer(Modifier.height(14.dp))
-                    AssetBackdrop(Slot.PRIMARY_BUTTON, Modifier.fillMaxWidth().height(46.dp).clickable { onPickZip() }) {
-                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text("SCAN ANOTHER ZIP FILE  +", color = Aurora.Text, fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                        }
-                    }
+                    // ZIP import removed
                 }
             }
             Spacer(Modifier.height(22.dp))
@@ -117,7 +112,7 @@ fun ArchiveMatrixScreen(state: UiState, vm: MainViewModel, onPickZip: () -> Unit
                 DiagnoseCard(Slot.CACHE, "Cached File", state.currentTrack?.displayTitle ?: "None", Modifier.weight(1f))
             }
             Spacer(Modifier.height(22.dp))
-            SectionTitle("TRACK ENTRY LIST (INSIDE ZIP)")
+            SectionTitle("TRACK LIST")
             Spacer(Modifier.height(8.dp))
         }
         items(state.tracks, key = { it.id }) { track -> MatrixRow(track) }

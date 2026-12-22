@@ -81,12 +81,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 _position.value = controller?.currentPosition ?: 0L
             }
         }
-        if (container.settings.settings.value.autoIndex && container.archive.assetBundleExists()) {
-            viewModelScope.launch {
-                val file = container.archive.ensureBundledArchive { }
-                if (file != null) runIndex(file, "bundle.zip")
-            }
-        }
+        // No bundled archive. User can import from device or ZIP manually.
     }
 
     private fun connectController() {
@@ -1000,15 +995,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun reindex() = viewModelScope.launch {
-        val file = container.archive.ensureBundledArchive { progress ->
-            _state.update { it.copy(indexMessage = "Copying bundle.zip… ${(progress * 100).toInt()}%") }
-        }
-        if (file == null) {
-            snack("bundle.zip not found in assets/")
-            return@launch
-        }
-        runIndex(file, "bundle.zip")
+    fun reindex() {
+        snack("No bundled ZIP. Use Import ZIP or scan device songs.")
     }
 
     fun pickedZip(uri: Uri) = viewModelScope.launch {

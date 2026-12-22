@@ -152,7 +152,7 @@ fun HomeScreen(state: UiState, vm: MainViewModel) {
         HomeFilter.ALBUMS -> base.distinctBy { it.album }
         HomeFilter.GENRE -> base.filter { it.codec == "MP3" }
         HomeFilter.LIKED -> base.filter { it.id in state.likedIds }
-        HomeFilter.DOWNLOADED -> base.filter { it.source == "DOWNLOAD" || it.source == "LOCAL" || !it.localUri.isNullOrBlank() && it.source != "ONLINE" }
+        HomeFilter.DOWNLOADED -> base.filter { it.source == "DOWNLOAD" }
     }
     val size = state.archive.totalBytes.takeIf { it > 0 } ?: 51L * 1024 * 1024
     val listState = rememberLazyListState()
@@ -169,7 +169,7 @@ fun HomeScreen(state: UiState, vm: MainViewModel) {
         val topTrack = state.tracks.firstOrNull { it.id == state.recentIds.first() }
         if (topTrack != null) state.tracks.filter { it.artist == topTrack.artist }.take(8) else emptyList()
     } else emptyList()
-    val downloadedTracks = state.tracks.filter { it.source == "DOWNLOAD" || (it.source != "ONLINE" && !it.localUri.isNullOrBlank()) }
+    val downloadedTracks = state.tracks.filter { it.source == "DOWNLOAD" }
 
     LazyColumn(
         Modifier.fillMaxSize().padding(horizontal = 20.dp),

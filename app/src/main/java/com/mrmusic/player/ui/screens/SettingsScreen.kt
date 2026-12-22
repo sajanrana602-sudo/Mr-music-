@@ -73,13 +73,6 @@ fun SettingsScreen(state: UiState, vm: MainViewModel, onPickZip: () -> Unit, onS
             AssetBackdrop(Slot.CARD, Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp)) {
                     SettingRow(
-                        title = "Source ZIP File",
-                        subtitle = "assets/bundle.zip • ${Fmt.bytes(state.archive.totalBytes.takeIf { it > 0 } ?: state.archive.localZipBytes)}",
-                        trailing = { AssetIcon(Slot.CHEVRON, Modifier.size(20.dp), Aurora.Muted) },
-                        onClick = onPickZip
-                    )
-                    Divider()
-                    SettingRow(
                         "Device Music Library",
                         "Import songs from this phone (MediaStore)",
                         trailing = {
@@ -127,7 +120,7 @@ fun SettingsScreen(state: UiState, vm: MainViewModel, onPickZip: () -> Unit, onS
                         ) { Text("CLEAR", color = Aurora.Text, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
                     })
                     Divider()
-                    SettingRow("Asset & Bundle Health Check", "Verify 44 drawables + bundle.zip", trailing = {
+                    SettingRow("App Health Check", "Verify drawables and library status", trailing = {
                         AssetIcon(Slot.CACHE, Modifier.clickable {
                             showHealth = !showHealth
                             vm.placementCheck()
