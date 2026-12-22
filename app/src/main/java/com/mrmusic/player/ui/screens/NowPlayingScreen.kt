@@ -52,7 +52,13 @@ fun NowPlayingScreen(state: UiState, vm: MainViewModel) {
             Text("Index the ZIP to start playback", color = Aurora.Muted, fontSize = 14.sp)
             return@Column
         }
-        StatusPill("STREAMING FROM BUNDLE.ZIP · MP3 AUDIO (${track.sampleRateHz / 1000}kHz)")
+        val sourceLabel = when (track.source) {
+            "ONLINE" -> "STREAMING ONLINE"
+            "DOWNLOAD" -> "SAVED OFFLINE"
+            "LOCAL" -> "LOCAL DEVICE"
+            else -> "STREAMING FROM BUNDLE.ZIP"
+        }
+        StatusPill("$sourceLabel · ${track.codec} AUDIO")
         Spacer(Modifier.height(18.dp))
         OrbitalDisc(track, state.isPlaying, state.settings.visualizer, Modifier.align(Alignment.CenterHorizontally))
         Spacer(Modifier.height(18.dp))
@@ -61,7 +67,7 @@ fun NowPlayingScreen(state: UiState, vm: MainViewModel) {
         Text("${track.displayArtist} • ${track.album}", color = Aurora.Muted, fontSize = 13.sp,
             modifier = Modifier.align(Alignment.CenterHorizontally).clickable { vm.setQuery(track.displayArtist); vm.searchOnline(track.displayArtist); vm.setScreen(Screen.SEARCH) })
         Spacer(Modifier.height(10.dp))
-        StatusPill("MP3 AUDIO · ${track.bitrateKbps} KBPS · ${track.sampleRateHz / 1000} kHz · OFFLINE ZIP STREAM",
+        StatusPill("${track.codec} · ${track.bitrateKbps} KBPS · ${track.sampleRateHz / 1000} kHz · ${track.source}",
             Aurora.Purple, Modifier.align(Alignment.CenterHorizontally))
         Spacer(Modifier.height(22.dp))
         LiveSeekBar(vm, track.durationMs)

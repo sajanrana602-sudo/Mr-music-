@@ -53,6 +53,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private var pendingPlay: (() -> Unit)? = null
 
     init {
+        loadPersistedCollections()
         viewModelScope.launch {
             container.library.tracksFlow.collect { list ->
                 _state.update { s ->
@@ -205,6 +206,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun deletePlaylist(pid: String) {
         _state.update { it.copy(playlists = it.playlists.filter { it.id != pid }, playlistDetailId = if (it.playlistDetailId == pid) null else it.playlistDetailId) }
+        persistPlaylists()
     }
 
     fun openPlaylistDetail(id: String) = _state.update { it.copy(playlistDetailId = id) }
@@ -219,6 +221,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 if (p.id == playlistId && trackId !in p.trackIds) p.copy(trackIds = p.trackIds + trackId) else p
             })
         }
+        persistPlaylists()
         snack("Added to playlist")
     }
 
@@ -232,6 +235,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun renamePlaylist(id: String, name: String) {
         val n = name.trim().ifBlank { return }
         _state.update { it.copy(playlists = it.playlists.map { p -> if (p.id == id) p.copy(name = n) else p }) }
+        persistPlaylists()
     }
 
     fun removeTrackFromPlaylist(pid: String, trackId: String) = removeFromPlaylist(pid, trackId)
@@ -245,15 +249,86 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 watchLaterTracks = if (exists) it.watchLaterTracks.filterNot { t -> t.id == track.id } else (it.watchLaterTracks + track).distinctBy { t -> t.id }
             )
         }
+        onlineById[track.id] = track
+        persistWatchLater()
         snack(if (exists) "Removed from Watch later" else "Saved to Watch later")
     }
 
     fun toggleWatchLater(id: String) {
         val track = _state.value.onlineResults.firstOrNull { it.id == id }
             ?: _state.value.watchLaterTracks.firstOrNull { it.id == id }
+            ?: onlineById[id]
         if (track != null) toggleWatchLater(track) else {
             val current = _state.value.watchLaterIds
-            _state.update { it.copy(watchLaterIds = if (current.contains(id)) current - id else current + id) }
+            _state.update { it.copy(watchLaterIds = if (current.contains(id)) current - id else current + id, watchLaterTracks = it.watchLaterTracks.filterNot { t -> t.id == id }) }
+            persistWatchLater()
+        }
+    }
+
+    fun removeWatchLater(id: String) {
+        _state.update { it.copy(watchLaterIds = it.watchLaterIds - id, watchLaterTracks = it.watchLaterTracks.filterNot { t -> t.id == id }) }
+        persistWatchLater()
+    }
+
+    private fun loadPersistedCollections() {
+        runCatching {
+            val wlArr = org.json.JSONArray(container.settings.loadWatchLater())
+            val wl = mutableListOf<com.mrmusic.player.core.model.OnlineTrack>()
+            for (i in 0 until wlArr.length()) {
+                val o = wlArr.optJSONObject(i) ?: continue
+                wl += com.mrmusic.player.core.model.OnlineTrack(
+                    id = o.optString("id"),
+                    source = o.optString("source"),
+                    title = o.optString("title"),
+                    artist = o.optString("artist"),
+                    album = o.optString("album"),
+                    durationMs = o.optLong("durationMs"),
+                    artworkUrl = o.optString("artworkUrl").ifBlank { null },
+                    extraUrl = o.optString("extraUrl").ifBlank { null }
+                )
+            }
+            val plArr = org.json.JSONArray(container.settings.loadPlaylists())
+            val pls = mutableListOf<com.mrmusic.player.core.model.Playlist>()
+            for (i in 0 until plArr.length()) {
+                val o = plArr.optJSONObject(i) ?: continue
+                val idsArr = o.optJSONArray("trackIds") ?: org.json.JSONArray()
+                val ids = mutableListOf<String>()
+                for (j in 0 until idsArr.length()) ids += idsArr.optString(j)
+                pls += com.mrmusic.player.core.model.Playlist(
+                    id = o.optString("id"),
+                    name = o.optString("name"),
+                    trackIds = ids
+                )
+            }
+            _state.update { it.copy(watchLaterTracks = wl, watchLaterIds = wl.map { t -> t.id }, playlists = pls) }
+            wl.forEach { onlineById[it.id] = it }
+        }
+    }
+
+    private fun persistWatchLater() {
+        runCatching {
+            val arr = org.json.JSONArray()
+            _state.value.watchLaterTracks.forEach { t ->
+                val o = org.json.JSONObject()
+                o.put("id", t.id); o.put("title", t.title); o.put("artist", t.artist)
+                o.put("durationMs", t.durationMs); o.put("artworkUrl", t.artworkUrl ?: "")
+                o.put("source", t.source); o.put("extraUrl", t.extraUrl ?: ""); o.put("album", t.album)
+                arr.put(o)
+            }
+            container.settings.saveWatchLater(arr.toString())
+        }
+    }
+
+    private fun persistPlaylists() {
+        runCatching {
+            val arr = org.json.JSONArray()
+            _state.value.playlists.forEach { p ->
+                val o = org.json.JSONObject()
+                o.put("id", p.id); o.put("name", p.name)
+                val ids = org.json.JSONArray(); p.trackIds.forEach { ids.put(it) }; o.put("trackIds", ids)
+                arr.put(o)
+            }
+            container.settings.savePlaylists(arr.toString())
         }
     }
 

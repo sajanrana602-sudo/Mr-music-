@@ -70,4 +70,10 @@ class SettingsRepository(context: Context) {
         counts[id] = (counts[id] ?: 0) + 1
         prefs.edit().putString("playCounts", counts.entries.joinToString(",") { "${it.key}=${it.value}" }).apply()
     }
+
+    fun saveWatchLater(json: String) = prefs.edit().putString("watchLater", json).apply()
+    fun loadWatchLater(): String = prefs.getString("watchLater", "[]") ?: "[]"
+
+    fun savePlaylists(json: String) = prefs.edit().putString("playlists", json).apply()
+    fun loadPlaylists(): String = prefs.getString("playlists", "[]") ?: "[]"
 }

@@ -337,13 +337,17 @@ fun HomeScreen(state: UiState, vm: MainViewModel) {
                 Spacer(Modifier.height(6.dp))
             }
             itemsIndexed(state.watchLaterTracks, key = { _, track -> "watch_" + track.id }) { index, track ->
-                OnlineRow(
-                    track = track,
-                    modifier = Modifier.enterFromBottom(index % 8).animateItem(),
-                    onPlay = { vm.playOnline(track) },
-                    onDownload = { vm.downloadOnline(track) },
-                    onMore = { vm.openOnlineTrackMenu(track) }
-                )
+                Row(
+                    Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f).clickable { vm.playOnline(track) }) {
+                        Text(track.displayTitle, color = Aurora.Text, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        Text(track.displayArtist, color = Aurora.Muted, fontSize = 11.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    }
+                    Text("Play", color = Aurora.Cyan, fontSize = 11.sp, modifier = Modifier.clickable { vm.playOnline(track) }.padding(horizontal = 8.dp, vertical = 6.dp))
+                    Text("Remove", color = Aurora.Amber, fontSize = 11.sp, modifier = Modifier.clickable { vm.removeWatchLater(track.id) }.padding(horizontal = 8.dp, vertical = 6.dp))
+                }
             }
         }
         if (state.recentIds.isNotEmpty()) {
