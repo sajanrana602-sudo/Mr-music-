@@ -175,6 +175,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         searchOnline(query)
     }
     fun setHomeFilter(filter: HomeFilter) = _state.update { it.copy(homeFilter = filter) }
+    fun setSortMode(mode: com.mrmusic.player.core.model.SortMode) = _state.update { it.copy(sortMode = mode) }
 
     fun toggleLike(id: String) {
         val liked = if (_state.value.likedIds.contains(id)) _state.value.likedIds - id else _state.value.likedIds + id
@@ -194,9 +195,25 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _state.update { it.copy(playlists = it.playlists.filter { it.id != pid }) }
     }
 
-    fun toggleWatchLater(id: String) {
+    fun toggleWatchLater(track: OnlineTrack) {
         val current = _state.value.watchLaterIds
-        _state.update { it.copy(watchLaterIds = if (current.contains(id)) current - id else current + id) }
+        val exists = current.contains(track.id)
+        _state.update {
+            it.copy(
+                watchLaterIds = if (exists) current - track.id else current + track.id,
+                watchLaterTracks = if (exists) it.watchLaterTracks.filterNot { t -> t.id == track.id } else (it.watchLaterTracks + track).distinctBy { t -> t.id }
+            )
+        }
+        snack(if (exists) "Removed from Watch later" else "Saved to Watch later")
+    }
+
+    fun toggleWatchLater(id: String) {
+        val track = _state.value.onlineResults.firstOrNull { it.id == id }
+            ?: _state.value.watchLaterTracks.firstOrNull { it.id == id }
+        if (track != null) toggleWatchLater(track) else {
+            val current = _state.value.watchLaterIds
+            _state.update { it.copy(watchLaterIds = if (current.contains(id)) current - id else current + id) }
+        }
     }
 
     fun exportLibrary() {
@@ -797,6 +814,27 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val currentIndex = ctl.currentMediaItemIndex
         ctl.setMediaItems(mediaItems(queue), currentIndex, ctl.currentPosition)
         _state.update { it.copy(queue = queue) }
+    }
+
+    fun saveQueueAsPlaylist() {
+        val q = _state.value.queue
+        if (q.isEmpty()) { snack("Queue is empty"); return }
+        createPlaylist("Queue ${_state.value.playlists.size + 1}", q.map { it.id })
+        snack("Queue saved as playlist")
+    }
+
+    fun clearQueue() {
+        val current = _state.value.currentTrack
+        val keep = if (current != null) listOf(current) else emptyList()
+        val ctl = controller
+        if (ctl != null && current != null) {
+            val idx = ctl.currentMediaItemIndex.coerceAtLeast(0)
+            ctl.setMediaItems(mediaItems(keep), 0, ctl.currentPosition)
+        } else {
+            ctl?.clearMediaItems()
+        }
+        _state.update { it.copy(queue = keep) }
+        snack("Queue cleared")
     }
 
     // ---------- Archive ----------

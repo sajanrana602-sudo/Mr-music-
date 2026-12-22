@@ -85,7 +85,15 @@ fun QueueLyricsScreen(state: UiState, vm: MainViewModel) {
                 }
                 Spacer(Modifier.height(22.dp))
             }
-            SectionTitle("UP NEXT IN QUEUE (PRE-INDEXED)")
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                SectionTitle("UP NEXT IN QUEUE (PRE-INDEXED)")
+                Spacer(Modifier.weight(1f))
+                Text("Save", color = Aurora.Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clickable { vm.saveQueueAsPlaylist() })
+                Spacer(Modifier.width(14.dp))
+                Text("Clear", color = Aurora.Amber, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clickable { vm.clearQueue() })
+            }
             Spacer(Modifier.height(8.dp))
         }
         itemsIndexed(queue, key = { _, track -> track.id }) { index, track ->

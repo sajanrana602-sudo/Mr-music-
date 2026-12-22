@@ -36,6 +36,7 @@ data class LyricLine(val timeMs: Long, val text: String)
 
 enum class Screen { HOME, SEARCH, NOW_PLAYING, QUEUE, MATRIX, SETTINGS }
 enum class HomeFilter { ALL, ARTISTS, ALBUMS, GENRE, LIKED }
+enum class SortMode { DEFAULT, TITLE, ARTIST, DURATION }
 enum class SearchFilter { ALL, TRACKS, ARTISTS, ALBUMS, FORMAT }
 
 /** Owner of the GitHub repo that publishes APK releases; used by the in-app updater. */
@@ -102,6 +103,7 @@ data class UiState(
     val tracks: List<Track> = emptyList(),
     val query: String = "",
     val homeFilter: HomeFilter = HomeFilter.ALL,
+    val sortMode: SortMode = SortMode.DEFAULT,
     val searchFilter: SearchFilter = SearchFilter.ALL,
     val isIndexing: Boolean = false,
     val indexProgress: Float = 0f,
@@ -145,8 +147,9 @@ data class UiState(
     val playlists: List<Playlist> = emptyList(),
     // recent search queries
     val recentQueries: List<String> = emptyList(),
-    // watch later online track ids
+    // watch later online tracks
     val watchLaterIds: List<String> = emptyList(),
+    val watchLaterTracks: List<OnlineTrack> = emptyList(),
     // AI (Gemini)
     val aiBusy: Boolean = false,
     val aiMessage: String? = null,

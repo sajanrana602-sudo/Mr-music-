@@ -59,7 +59,7 @@ fun NowPlayingScreen(state: UiState, vm: MainViewModel) {
         Text(track.displayTitle, color = Aurora.Text, fontSize = 22.sp, fontWeight = FontWeight.Bold,
             modifier = Modifier.align(Alignment.CenterHorizontally))
         Text("${track.displayArtist} • ${track.album}", color = Aurora.Muted, fontSize = 13.sp,
-            modifier = Modifier.align(Alignment.CenterHorizontally))
+            modifier = Modifier.align(Alignment.CenterHorizontally).clickable { vm.setQuery(track.displayArtist); vm.searchOnline(track.displayArtist); vm.setScreen(Screen.SEARCH) })
         Spacer(Modifier.height(10.dp))
         StatusPill("MP3 AUDIO · ${track.bitrateKbps} KBPS · ${track.sampleRateHz / 1000} kHz · OFFLINE ZIP STREAM",
             Aurora.Purple, Modifier.align(Alignment.CenterHorizontally))

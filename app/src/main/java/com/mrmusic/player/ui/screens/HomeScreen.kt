@@ -274,6 +274,22 @@ fun HomeScreen(state: UiState, vm: MainViewModel) {
                 }
             }
         }
+        if (state.watchLaterTracks.isNotEmpty()) {
+            item {
+                Spacer(Modifier.height(16.dp))
+                SectionTitle("WATCH LATER")
+                Spacer(Modifier.height(6.dp))
+            }
+            itemsIndexed(state.watchLaterTracks, key = { _, track -> "watch_" + track.id }) { index, track ->
+                OnlineRow(
+                    track = track,
+                    modifier = Modifier.enterFromBottom(index % 8).animateItem(),
+                    onPlay = { vm.playOnline(track) },
+                    onDownload = { vm.downloadOnline(track) },
+                    onMore = { vm.openOnlineTrackMenu(track) }
+                )
+            }
+        }
         if (state.recentIds.isNotEmpty()) {
             item {
                 Spacer(Modifier.height(16.dp))
