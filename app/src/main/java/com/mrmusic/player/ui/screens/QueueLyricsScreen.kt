@@ -102,7 +102,8 @@ fun QueueLyricsScreen(state: UiState, vm: MainViewModel) {
                     track = track,
                     isCurrent = current?.id == track.id,
                     onPlay = { vm.play(track, queue) },
-                    onDrag = { dy -> if (dy > 12f) vm.moveQueue(index, (index + 1).coerceAtMost(queue.lastIndex)) }
+                    onMoveUp = { vm.moveQueue(index, (index - 1).coerceAtLeast(0)) },
+                    onMoveDown = { vm.moveQueue(index, (index + 1).coerceAtMost(queue.lastIndex)) }
                 )
             }
         }
@@ -126,28 +127,14 @@ fun QueueLyricsScreen(state: UiState, vm: MainViewModel) {
 }
 
 @Composable
-private fun QueueRow(track: Track, isCurrent: Boolean, onPlay: () -> Unit, onDrag: (Float) -> Unit) {
-    var accumulated = 0f
+private fun QueueRow(track: Track, isCurrent: Boolean, onPlay: () -> Unit, onMoveUp: () -> Unit, onMoveDown: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().clickable { onPlay() }.padding(vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            Modifier
-                .size(26.dp)
-                .pointerInput(Unit) {
-                    detectDragGestures { change, dragAmount ->
-                        change.consume()
-                        accumulated += dragAmount.y
-                        if (kotlin.math.abs(accumulated) > 40f) {
-                            onDrag(accumulated)
-                            accumulated = 0f
-                        }
-                    }
-                },
-            contentAlignment = Alignment.Center
-        ) {
-            AssetIcon(Slot.DRAG, Modifier.size(20.dp), Aurora.Muted)
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("▲", color = Aurora.Muted, fontSize = 10.sp, modifier = Modifier.clickable { onMoveUp() }.padding(horizontal = 6.dp, vertical = 2.dp))
+            Text("▼", color = Aurora.Muted, fontSize = 10.sp, modifier = Modifier.clickable { onMoveDown() }.padding(horizontal = 6.dp, vertical = 2.dp))
         }
         Spacer(Modifier.width(8.dp))
         AlbumThumb(track, 42.dp)

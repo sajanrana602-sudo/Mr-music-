@@ -157,6 +157,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             _state.update { it.copy(accentTrackId = track.id) }
             updateAccent(track)
             loadArtistInfo(track.displayArtist)
+            fetchLyrics(track)
         }
     }
 
@@ -461,6 +462,22 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun clearAiMessage() = _state.update { it.copy(aiMessage = null) }
 
+    fun fetchLyricsForCurrent() {
+        val track = _state.value.currentTrack ?: return
+        fetchLyrics(track)
+    }
+
+    private fun fetchLyrics(track: Track) {
+        if (!track.lyrics.isNullOrBlank()) return
+        if (_state.value.fetchedLyrics.containsKey(track.id)) return
+        viewModelScope.launch {
+            val text = container.lyrics.fetch(track.displayTitle, track.displayArtist, (track.durationMs / 1000).toInt())
+            if (!text.isNullOrBlank()) {
+                _state.update { it.copy(fetchedLyrics = it.fetchedLyrics + (track.id to text)) }
+            }
+        }
+    }
+
     // ---------- Playback extras ----------
 
     fun cyclePlaybackSpeed() {
@@ -568,12 +585,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun clearRecent() {
         _state.update { it.copy(recentIds = emptyList()) }
-    }
-
-    fun clearCache() = viewModelScope.launch {
-        withContext(Dispatchers.IO) { container.extraction.clear() }
-        refreshHealth()
-        snack("Cache cleared")
     }
 
     /** Keeps the recently played list (most recent first, capped at 20). */
@@ -793,6 +804,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             )
         }
         loadArtistInfo(playable.displayArtist)
+        fetchLyrics(playable)
     }
 
     /** Saves an online track to the offline library (LRU-exempt filesDir/online). */

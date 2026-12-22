@@ -152,6 +152,7 @@ data class UiState(
     val watchLaterTracks: List<OnlineTrack> = emptyList(),
     val playlistDetailId: String? = null,
     val playlistPickerTrack: Track? = null,
+    val fetchedLyrics: Map<String, String> = emptyMap(),
     // AI (Gemini)
     val aiBusy: Boolean = false,
     val aiMessage: String? = null,

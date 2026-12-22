@@ -45,6 +45,7 @@ class AppContainer(context: Context) {
         .build()
     val online = OnlineRepository(JioSaavnProvider(http), YouTubeProvider(http))
     val lastFm = LastFmClient(http, settings)
+    val lyrics = com.mrmusic.player.data.online.LyricsProvider()
     val health = HealthChecker(context, archive, library)
     val update = UpdateRepository(context, settings, installedVersion(context))
     private val packageInfo = try {

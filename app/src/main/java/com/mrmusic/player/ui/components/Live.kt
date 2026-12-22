@@ -4,6 +4,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -196,7 +197,9 @@ fun LiveLyricsPreview(vm: MainViewModel, track: Track?, enabled: Boolean) {
 @Composable
 fun LiveLyricsExpanded(vm: MainViewModel, track: Track?) {
     val position by vm.position.collectAsState()
-    val lines: List<LyricLine> = remember(track?.lyrics) { parseLyrics(track?.lyrics) }
+    val state by vm.state.collectAsState()
+    val lyricsText = track?.lyrics?.takeIf { it.isNotBlank() } ?: track?.id?.let { state.fetchedLyrics[it] }
+    val lines: List<LyricLine> = remember(track?.id, lyricsText) { parseLyrics(lyricsText) }
     val active = activeLyricIndex(lines, position)
     Column(
         Modifier.fillMaxWidth(),
@@ -204,7 +207,10 @@ fun LiveLyricsExpanded(vm: MainViewModel, track: Track?) {
         verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
         if (lines.isEmpty()) {
-            Text("No synchronized lyrics embedded in this ZIP entry.", color = Aurora.Muted, fontSize = 12.sp)
+            Text("Lyrics not available for this song yet.", color = Aurora.Muted, fontSize = 12.sp)
+            Spacer(Modifier.height(8.dp))
+            Text("FETCH LYRICS", color = Aurora.Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.clickable { vm.fetchLyricsForCurrent() }.padding(8.dp))
         } else {
             lines.forEachIndexed { index, line ->
                 val isActive = index == active
