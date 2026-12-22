@@ -108,32 +108,78 @@ class UpdateRepository(
 
     suspend fun download(url: String, fileName: String, onProgress: (Float) -> Unit): File? =
         withContext(Dispatchers.IO) {
-            try {
-                val request = Request.Builder().url(url).header("User-Agent", "Mr-Music-OTA").build()
-                val dest = File(context.cacheDir, fileName)
-                client.newCall(request).execute().use { response ->
-                    if (!response.isSuccessful) return@withContext null
-                    val body = response.body ?: return@withContext null
-                    val total = body.contentLength()
-                    var downloaded = 0L
-                    FileOutputStream(dest).use { out ->
-                        body.byteStream().use { input ->
-                            val buffer = ByteArray(32 * 1024)
-                            while (true) {
-                                val read = input.read(buffer)
-                                if (read <= 0) break
-                                out.write(buffer, 0, read)
-                                downloaded += read
-                                if (total > 0) onProgress(downloaded.toFloat() / total)
+            val candidates = listOf(
+                url,
+                url.replace("https://github.com/", "https://github.com/") // no-op placeholder
+            ).distinct()
+            for (candidate in candidates) {
+                try {
+                    val request = Request.Builder().url(candidate)
+                        .header("User-Agent", "MrMusic-Updater")
+                        .header("Accept", "application/octet-stream")
+                        .build()
+                    val dest = File(context.cacheDir, fileName)
+                    client.newCall(request).execute().use { response ->
+                        if (!response.isSuccessful) {
+                            // try fallback below
+                            return@use
+                        }
+                        val body = response.body ?: return@use
+                        val total = body.contentLength()
+                        var downloaded = 0L
+                        FileOutputStream(dest).use { out ->
+                            body.byteStream().use { input ->
+                                val buffer = ByteArray(32 * 1024)
+                                while (true) {
+                                    val read = input.read(buffer)
+                                    if (read <= 0) break
+                                    out.write(buffer, 0, read)
+                                    downloaded += read
+                                    if (total > 0) onProgress(downloaded.toFloat() / total)
+                                }
                             }
                         }
+                        if (dest.exists() && dest.length() > 1024) {
+                            onProgress(1f)
+                            return@withContext dest
+                        }
+                    }
+                } catch (_: Exception) {
+                    // try next
+                }
+            }
+            // Final fallback: direct latest/download URL by owner+repo
+            try {
+                val owner = settings.settings.value.githubOwner.trim().removePrefix("@").removeSuffix("/").substringBefore(" ").ifBlank { DEFAULT_GITHUB_OWNER }
+                val fallback = "https://github.com/$owner/$repoName/releases/latest/download/app-debug.apk"
+                if (url != fallback) {
+                    val request = Request.Builder().url(fallback)
+                        .header("User-Agent", "MrMusic-Updater")
+                        .header("Accept", "application/octet-stream")
+                        .build()
+                    val dest = File(context.cacheDir, fileName)
+                    client.newCall(request).execute().use { response ->
+                        if (!response.isSuccessful) return@withContext null
+                        val body = response.body ?: return@withContext null
+                        val total = body.contentLength()
+                        var downloaded = 0L
+                        FileOutputStream(dest).use { out ->
+                            body.byteStream().use { input ->
+                                val buffer = ByteArray(32 * 1024)
+                                while (true) {
+                                    val read = input.read(buffer)
+                                    if (read <= 0) break
+                                    out.write(buffer, 0, read)
+                                    downloaded += read
+                                    if (total > 0) onProgress(downloaded.toFloat() / total)
+                                }
+                            }
+                        }
+                        if (dest.exists() && dest.length() > 1024) { onProgress(1f); return@withContext dest }
                     }
                 }
-                onProgress(1f)
-                dest
-            } catch (_: Exception) {
-                null
-            }
+            } catch (_: Exception) { }
+            null
         }
 
     fun verify(file: File, expected: String): Boolean =
