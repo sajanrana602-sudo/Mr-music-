@@ -54,11 +54,14 @@ class DiagReceiver : BroadcastReceiver() {
     private suspend fun run(context: Context, out: StringBuilder) {
         val container = (context.applicationContext as MrMusicApp).container
         out.appendLine("time=${java.util.Date()}")
-        out.appendLine("assetZip=${container.archive.assetBundleExists()}")
-        val file = container.archive.ensureBundledArchive { }
-        out.appendLine("localZip=${file?.length()}")
-        if (file == null) return
-        val result = container.archive.index(file) { _, _ -> }
+        val local = container.archive.localZip
+        out.appendLine("localZip=${if (local.exists()) local.length() else 0L}")
+        if (!local.exists()) { out.appendLine("no local zip; skipping zip index test"); 
+            val online = container.online.latest("BOTH", loadMore = false)
+            out.appendLine("onlineLatest=${online.tracks.size}")
+            return
+        }
+        val result = container.archive.index(local) { _, _ -> }
         out.appendLine("indexed=${result.tracks.size} skipped=${result.skipped}")
         val track = result.tracks.firstOrNull()
         if (track != null) {

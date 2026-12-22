@@ -177,6 +177,144 @@ fun HomeScreen(state: UiState, vm: MainViewModel) {
         verticalArrangement = Arrangement.spacedBy(0.dp)
     ) {
         item {
+            Spacer(Modifier.height(14.dp))
+            SectionTitle("BROWSE MUSIC")
+            Spacer(Modifier.height(10.dp))
+            val chipRow: @Composable (List<Pair<String,String>>) -> Unit = { tags ->
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    tags.forEach { (label, q) ->
+                        val active = if (q.isBlank()) state.query.isBlank() else state.query.equals(q, ignoreCase = true)
+                        TagTab(label, active) { vm.openTag(q, label) }
+                    }
+                }
+            }
+
+            Text("Trending & New", color = Aurora.Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(8.dp))
+            chipRow(listOf(
+                "All Songs" to "",
+                "Trending" to "trending hindi songs",
+                "Today Release" to "new hindi songs 2026",
+                "Latest" to "latest bollywood songs",
+                "Top Hits" to "top hindi hits",
+                "Top 50 India" to "top 50 india songs",
+                "New Hindi" to "new hindi songs",
+                "New Punjabi" to "new punjabi songs",
+                "Viral" to "viral hindi songs"
+            ))
+            Spacer(Modifier.height(12.dp))
+
+            Text("Mood", color = Aurora.Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(8.dp))
+            chipRow(listOf(
+                "Romantic" to "romantic hindi songs",
+                "Sad" to "sad hindi songs",
+                "Happy" to "happy hindi songs",
+                "Chill" to "chill hindi songs",
+                "Lo-Fi" to "lofi songs",
+                "Party" to "party bollywood songs",
+                "Workout" to "workout songs",
+                "Focus" to "focus study music",
+                "Sleep" to "sleep relaxing music",
+                "Devotional" to "devotional songs",
+                "Bhakti" to "bhakti songs"
+            ))
+            Spacer(Modifier.height(12.dp))
+
+            Text("Category", color = Aurora.Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(8.dp))
+            chipRow(listOf(
+                "Bollywood" to "bollywood hit songs",
+                "Punjabi" to "punjabi hit songs",
+                "Hip Hop" to "hip hop hindi songs",
+                "Pop" to "pop hit songs",
+                "Indie" to "indie hindi songs",
+                "Ghazal" to "ghazal songs",
+                "Sufi" to "sufi songs",
+                "Classical" to "indian classical music",
+                "English" to "english hit songs",
+                "Rap" to "rap hindi songs"
+            ))
+            Spacer(Modifier.height(12.dp))
+
+            Text("Era / Year", color = Aurora.Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(8.dp))
+            chipRow(listOf(
+                "2026" to "new songs 2026",
+                "2025" to "hit songs 2025",
+                "2024" to "hit songs 2024",
+                "2020s" to "2020s hindi hits",
+                "2010s" to "2010s bollywood hits",
+                "2000s" to "2000s bollywood songs",
+                "90s Hits" to "90s bollywood songs",
+                "80s Hits" to "80s hindi songs",
+                "Old Songs" to "old hindi songs"
+            ))
+            Spacer(Modifier.height(12.dp))
+
+            Text("Artists", color = Aurora.Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(8.dp))
+            chipRow(listOf(
+                "Arijit Singh" to "arijit singh songs",
+                "Diljit Dosanjh" to "diljit dosanjh songs",
+                "Badshah" to "badshah songs",
+                "Honey Singh" to "yo yo honey singh songs",
+                "Shreya Ghoshal" to "shreya ghoshal songs",
+                "KK" to "kk songs",
+                "Lata Mangeshkar" to "lata mangeshkar songs",
+                "Atif Aslam" to "atif aslam songs",
+                "Jubin Nautiyal" to "jubin nautiyal songs",
+                "Neha Kakkar" to "neha kakkar songs",
+                "Udit Narayan" to "udit narayan songs",
+                "Sonu Nigam" to "sonu nigam songs"
+            ))
+            Spacer(Modifier.height(14.dp))
+            Text("MR MUSIC", color = Aurora.Text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(8.dp))
+            StatusPill("OFFLINE READY · ${Fmt.bytes(size)}")
+            Spacer(Modifier.height(20.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Welcome back,", color = Aurora.Muted, fontSize = 14.sp)
+                    Text(state.settings.profileName, color = Aurora.Text, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                }
+                AssetBackdrop(Slot.AVATAR, Modifier.size(46.dp)) {}
+            }
+            Spacer(Modifier.height(18.dp))
+            SearchField(
+                query = "",
+                placeholder = "Search ${tracks.size} tracks…",
+                onQuery = { if (it.isNotBlank()) { vm.setQuery(it); vm.setScreen(com.mrmusic.player.core.model.Screen.SEARCH) } },
+                onSearch = {}
+            )
+            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(22.dp))
+            SectionTitle("QUICK ACCESS")
+            Spacer(Modifier.height(10.dp))
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+                QuickCard("Your Daily Mix", "${tracks.size} Tracks", tracks.firstOrNull()) { vm.playRandom() }
+                Spacer(Modifier.width(10.dp))
+                QuickCard("Recently Cached", "${state.archive.cachedTrackCount} Cached", tracks.getOrNull(1)) { vm.playRecentlyCached() }
+                Spacer(Modifier.width(10.dp))
+                QuickCard("Top Played", "Most played", null) { vm.playTopPlayed() }
+                Spacer(Modifier.width(10.dp))
+                QuickCard("AI DJ Mix", if (state.aiBusy) "Thinking…" else "Gemini powered", null) { vm.aiDjMix() }
+            }
+            state.aiMessage?.let {
+                Spacer(Modifier.height(8.dp))
+                Text(it, color = Aurora.Cyan, fontSize = 10.sp)
+            }
+            Spacer(Modifier.height(22.dp))
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip("All Tracks", state.homeFilter == HomeFilter.ALL) { vm.setHomeFilter(HomeFilter.ALL) }
+                FilterChip("Artists", state.homeFilter == HomeFilter.ARTISTS) { vm.setHomeFilter(HomeFilter.ARTISTS) }
+                FilterChip("Albums", state.homeFilter == HomeFilter.ALBUMS) { vm.setHomeFilter(HomeFilter.ALBUMS) }
+                FilterChip("MP3", state.homeFilter == HomeFilter.GENRE) { vm.setHomeFilter(HomeFilter.GENRE) }
+                FilterChip("Liked", state.homeFilter == HomeFilter.LIKED) { vm.setHomeFilter(HomeFilter.LIKED) }
+                FilterChip("Downloads", state.homeFilter == HomeFilter.DOWNLOADED) { vm.setHomeFilter(HomeFilter.DOWNLOADED) }
+            }
+        }
+        item {
             Spacer(Modifier.height(20.dp))
             SectionTitle(
                 when (state.homeFilter) {
