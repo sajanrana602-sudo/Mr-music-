@@ -137,6 +137,8 @@ fun TrackMenuSheet(state: UiState, vm: MainViewModel) {
             MenuAction(Slot.QUEUE, "Add to queue") { vm.addToQueue(track); vm.closeTrackMenu() }
             MenuAction(Slot.QUEUE, "Add to playlist") { vm.openPlaylistPicker(track); vm.closeTrackMenu() }
             MenuAction(Slot.LIKE, "Like / Unlike") { vm.toggleLike(track.id); vm.closeTrackMenu() }
+            MenuAction(Slot.MORE, "Share song") { vm.shareTrack(track); vm.closeTrackMenu() }
+            MenuAction(Slot.MUSIC, "More from artist") { vm.openArtistDetail(track.displayArtist); vm.closeTrackMenu() }
             if (track.source == "DOWNLOAD") {
                 MenuAction(Slot.CLEAR, "Delete download") { vm.deleteDownload(track); vm.closeTrackMenu() }
             }

@@ -39,8 +39,10 @@ import com.mrmusic.player.ui.components.PlaylistPickerDialog
 import com.mrmusic.player.ui.components.TrackMenuSheet
 import com.mrmusic.player.ui.components.UpdateDialog
 import com.mrmusic.player.ui.screens.ArchiveMatrixScreen
+import com.mrmusic.player.ui.screens.DownloadsScreen
 import com.mrmusic.player.ui.screens.HomeScreen
 import com.mrmusic.player.ui.screens.NowPlayingScreen
+import com.mrmusic.player.ui.screens.PlaylistsScreen
 import com.mrmusic.player.ui.screens.QueueLyricsScreen
 import com.mrmusic.player.ui.screens.SearchScreen
 import com.mrmusic.player.ui.screens.SettingsScreen
@@ -85,6 +87,8 @@ fun MainRoot(vm: MainViewModel, onPickZip: () -> Unit, onScanDevice: () -> Unit)
                             Screen.QUEUE -> QueueLyricsScreen(state, vm)
                             Screen.MATRIX -> ArchiveMatrixScreen(state, vm, onPickZip)
                             Screen.SETTINGS -> SettingsScreen(state, vm, onPickZip, onScanDevice)
+                            Screen.DOWNLOADS -> DownloadsScreen(state, vm)
+                            Screen.PLAYLISTS -> PlaylistsScreen(state, vm)
                         }
                     }
                 }

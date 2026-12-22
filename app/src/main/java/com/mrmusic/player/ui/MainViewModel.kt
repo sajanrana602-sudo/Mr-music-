@@ -208,6 +208,18 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun openPlaylistDetail(id: String) = _state.update { it.copy(playlistDetailId = id) }
     fun closePlaylistDetail() = _state.update { it.copy(playlistDetailId = null) }
+    fun openArtistDetail(name: String) = _state.update { it.copy(detailArtist = name, detailAlbum = null, screen = Screen.SEARCH, query = name) }
+    fun openAlbumDetail(name: String) = _state.update { it.copy(detailAlbum = name, detailArtist = null, screen = Screen.SEARCH, query = name) }
+    fun clearDetail() = _state.update { it.copy(detailArtist = null, detailAlbum = null) }
+    fun shareTrack(track: Track) {
+        val text = "${track.displayTitle} - ${track.displayArtist}"
+        val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(android.content.Intent.EXTRA_TEXT, text)
+            addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        runCatching { getApplication<Application>().startActivity(android.content.Intent.createChooser(intent, "Share song").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    }
 
     fun openPlaylistPicker(track: Track) = _state.update { it.copy(playlistPickerTrack = track) }
     fun closePlaylistPicker() = _state.update { it.copy(playlistPickerTrack = null) }

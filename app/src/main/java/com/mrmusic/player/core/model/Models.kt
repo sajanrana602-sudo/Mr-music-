@@ -34,7 +34,7 @@ data class Track(
 
 data class LyricLine(val timeMs: Long, val text: String)
 
-enum class Screen { HOME, SEARCH, NOW_PLAYING, QUEUE, MATRIX, SETTINGS }
+enum class Screen { HOME, SEARCH, NOW_PLAYING, QUEUE, MATRIX, SETTINGS, DOWNLOADS, PLAYLISTS }
 enum class HomeFilter { ALL, ARTISTS, ALBUMS, GENRE, LIKED, DOWNLOADED }
 enum class SortMode { DEFAULT, TITLE, ARTIST, DURATION }
 enum class SearchFilter { ALL, TRACKS, ARTISTS, ALBUMS, FORMAT }
@@ -152,6 +152,8 @@ data class UiState(
     val watchLaterTracks: List<OnlineTrack> = emptyList(),
     val playlistDetailId: String? = null,
     val playlistPickerTrack: Track? = null,
+    val detailArtist: String? = null,
+    val detailAlbum: String? = null,
     val fetchedLyrics: Map<String, String> = emptyMap(),
     // AI (Gemini)
     val aiBusy: Boolean = false,

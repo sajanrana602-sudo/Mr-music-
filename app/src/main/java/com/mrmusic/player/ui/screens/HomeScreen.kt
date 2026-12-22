@@ -299,6 +299,10 @@ fun HomeScreen(state: UiState, vm: MainViewModel) {
                 QuickCard("Top Played", "Most played", null) { vm.playTopPlayed() }
                 Spacer(Modifier.width(10.dp))
                 QuickCard("AI DJ Mix", if (state.aiBusy) "Thinking…" else "Gemini powered", null) { vm.aiDjMix() }
+                Spacer(Modifier.width(10.dp))
+                QuickCard("Downloads", "${state.tracks.count { it.source == "DOWNLOAD" }} saved", null) { vm.setScreen(com.mrmusic.player.core.model.Screen.DOWNLOADS) }
+                Spacer(Modifier.width(10.dp))
+                QuickCard("Playlists", "${state.playlists.size} lists", null) { vm.setScreen(com.mrmusic.player.core.model.Screen.PLAYLISTS) }
             }
             state.aiMessage?.let {
                 Spacer(Modifier.height(8.dp))
