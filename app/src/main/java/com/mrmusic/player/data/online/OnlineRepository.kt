@@ -33,8 +33,14 @@ class OnlineRepository(
         val nextJioPage = jioPage + 1
         // Prefer JioSaavn for fast, song-quality results; supplement with YouTube.
         val jio = if (source == "BOTH" || source == "JIOSAAVN") async {
-            // "trending india" gives recent popular songs; page advances on loadMore.
-            jioSaavn.search("new hindi songs", nextJioPage)
+            // Mix queries by page for variety and less repetition.
+            val q = when {
+                nextJioPage <= 1 -> "new bollywood songs"
+                nextJioPage % 3 == 0 -> "trending hindi songs"
+                nextJioPage % 3 == 1 -> "latest hindi hits"
+                else -> "new punjabi songs"
+            }
+            jioSaavn.search(q, nextJioPage)
         } else null
         val yt = if (source == "BOTH" || source == "YOUTUBE") async { youTube.latest(loadMore) } else null
         val jioResults = jio?.await()
@@ -74,7 +80,8 @@ class OnlineRepository(
             "jukebox", "8d ", "8d-", "slowed", "reverb", "lofi remix", "remix mashup",
             "tiktok", "tik tok", "reels", "shorts", "status video", "whatsapp status",
             "ringtone", "full movie", "movie songs jukebox", "back to back",
-            "1 hour", "2 hour", "3 hour", "hour songs", "sped up"
+            "1 hour", "2 hour", "3 hour", "hour songs", "sped up", "nightcore",
+            "bass boosted", "dj remix", "remix song 202", "ring back tone"
         )
         return tracks.filter { t ->
             val hay = (t.title + " " + t.artist).lowercase()

@@ -393,9 +393,14 @@ fun HomeScreen(state: UiState, vm: MainViewModel) {
                     Spacer(Modifier.width(8.dp))
                     Text("loading…", color = Aurora.Muted, fontSize = 10.sp)
                 }
+                Spacer(Modifier.weight(1f))
+                Text("REFRESH", color = Aurora.Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clickable { vm.loadLatestOnline() })
             }
             if (state.onlineError != null && state.onlineResults.isEmpty()) {
                 Text(state.onlineError, color = Aurora.Amber, fontSize = 11.sp)
+                Spacer(Modifier.height(4.dp))
+                Text("Tap REFRESH to retry", color = Aurora.Muted, fontSize = 10.sp)
             }
             Spacer(Modifier.height(4.dp))
         }
