@@ -54,7 +54,7 @@ fun QueueLyricsScreen(state: UiState, vm: MainViewModel) {
             TopBar("UP NEXT & LYRICS", onBack = { vm.setScreen(Screen.NOW_PLAYING) }, actions = {
                 AssetIcon(Slot.MORE, Modifier.size(24.dp), Aurora.Muted)
             })
-            StatusPill("CURRENT SESSION: ${state.tracks.size} OFFLINE TRACKS", Aurora.Cyan)
+            StatusPill("CURRENT SESSION: ${state.tracks.size} TRACKS", Aurora.Cyan)
             Spacer(Modifier.height(22.dp))
             SectionTitle("CURRENTLY EXTRACTED")
             Spacer(Modifier.height(10.dp))
@@ -68,7 +68,7 @@ fun QueueLyricsScreen(state: UiState, vm: MainViewModel) {
                             Text("${current.displayArtist}, ${current.displayAlbum}", color = Aurora.Muted, fontSize = 11.sp)
                             Text(Fmt.duration(current.durationMs), color = Aurora.Muted, fontSize = 11.sp)
                             Spacer(Modifier.height(6.dp))
-                            StatusPill("ACTIVE STREAM FROM bundle.zip · MP3 ${current.bitrateKbps}kbps", Aurora.Purple)
+                            StatusPill("PLAYING · ${current.codec} ${if (current.bitrateKbps > 0) current.bitrateKbps.toString() + "kbps" else ""} · ${current.source}", Aurora.Purple)
                         }
                         LiveWaveform(state.isPlaying && state.settings.visualizer, Aurora.Cyan, Modifier.width(38.dp))
                     }

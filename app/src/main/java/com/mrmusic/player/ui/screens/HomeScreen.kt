@@ -254,11 +254,16 @@ fun HomeScreen(state: UiState, vm: MainViewModel) {
         if (downloadedTracks.isNotEmpty()) {
             item {
                 Spacer(Modifier.height(16.dp))
-                SectionTitle("DOWNLOADED / SAVED OFFLINE")
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    SectionTitle("DOWNLOADED / SAVED OFFLINE")
+                    Spacer(Modifier.weight(1f))
+                    Text("PLAY ALL", color = Aurora.Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                        modifier = Modifier.clickable { val t = downloadedTracks; if (t.isNotEmpty()) vm.play(t.first(), t) })
+                }
                 Spacer(Modifier.height(6.dp))
             }
             itemsIndexed(downloadedTracks.take(20), key = { _, track -> "dl_" + track.id }) { index, track ->
-                TrackRow(track, modifier = Modifier.enterFromBottom(index).animateItem(), isCurrent = state.currentTrack?.id == track.id, onPlay = { vm.play(track) }, onMore = { vm.openTrackMenu(track) })
+                TrackRow(track, modifier = Modifier.enterFromBottom(index).animateItem(), isCurrent = state.currentTrack?.id == track.id, onPlay = { vm.play(track, downloadedTracks) }, onMore = { vm.openTrackMenu(track) })
             }
         }
         if (state.watchLaterTracks.isNotEmpty()) {
