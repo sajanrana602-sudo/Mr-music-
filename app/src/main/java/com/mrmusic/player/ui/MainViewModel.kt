@@ -204,8 +204,25 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun deletePlaylist(pid: String) {
-        _state.update { it.copy(playlists = it.playlists.filter { it.id != pid }) }
+        _state.update { it.copy(playlists = it.playlists.filter { it.id != pid }, playlistDetailId = if (it.playlistDetailId == pid) null else it.playlistDetailId) }
     }
+
+    fun openPlaylistDetail(id: String) = _state.update { it.copy(playlistDetailId = id) }
+    fun closePlaylistDetail() = _state.update { it.copy(playlistDetailId = null) }
+
+    fun playPlaylist(id: String) {
+        val pl = _state.value.playlists.firstOrNull { it.id == id } ?: return
+        val tracks = pl.trackIds.mapNotNull { tid -> _state.value.tracks.firstOrNull { it.id == tid } }
+        if (tracks.isEmpty()) { snack("Playlist is empty"); return }
+        play(tracks.first(), tracks)
+    }
+
+    fun renamePlaylist(id: String, name: String) {
+        val n = name.trim().ifBlank { return }
+        _state.update { it.copy(playlists = it.playlists.map { p -> if (p.id == id) p.copy(name = n) else p }) }
+    }
+
+    fun removeTrackFromPlaylist(pid: String, trackId: String) = removeFromPlaylist(pid, trackId)
 
     fun toggleWatchLater(track: OnlineTrack) {
         val current = _state.value.watchLaterIds

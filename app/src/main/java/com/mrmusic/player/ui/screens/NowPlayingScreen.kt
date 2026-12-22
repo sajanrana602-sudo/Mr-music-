@@ -112,7 +112,11 @@ fun NowPlayingScreen(state: UiState, vm: MainViewModel) {
             AssetIcon(Slot.LIKE, Modifier.clickable { vm.toggleLikeCurrent() }.size(24.dp),
                 if (state.likedIds.contains(track.id)) Aurora.Pink else Aurora.Muted)
             Spacer(Modifier.width(18.dp))
-            AssetIcon(Slot.ADD, Modifier.clickable { vm.downloadCurrent() }.size(24.dp), Aurora.Muted)
+            if (track.source == "ONLINE") {
+                AssetIcon(Slot.ADD, Modifier.clickable { vm.downloadCurrent() }.size(24.dp), Aurora.Cyan)
+            } else {
+                Text("Saved", color = Aurora.Muted, fontSize = 11.sp)
+            }
             Spacer(Modifier.weight(1f))
             Text("${state.playbackSpeed}x", color = Aurora.Cyan, fontSize = 12.sp,
                 fontWeight = FontWeight.Bold, modifier = Modifier.clickable { vm.cyclePlaybackSpeed() })

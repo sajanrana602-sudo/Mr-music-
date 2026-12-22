@@ -152,6 +152,7 @@ fun HomeScreen(state: UiState, vm: MainViewModel) {
         HomeFilter.ALBUMS -> base.distinctBy { it.album }
         HomeFilter.GENRE -> base.filter { it.codec == "MP3" }
         HomeFilter.LIKED -> base.filter { it.id in state.likedIds }
+        HomeFilter.DOWNLOADED -> base.filter { it.source == "DOWNLOAD" || it.source == "LOCAL" || !it.localUri.isNullOrBlank() && it.source != "ONLINE" }
     }
     val size = state.archive.totalBytes.takeIf { it > 0 } ?: 51L * 1024 * 1024
     val listState = rememberLazyListState()
@@ -282,8 +283,9 @@ fun HomeScreen(state: UiState, vm: MainViewModel) {
                 FilterChip("All Tracks", state.homeFilter == HomeFilter.ALL) { vm.setHomeFilter(HomeFilter.ALL) }
                 FilterChip("Artists", state.homeFilter == HomeFilter.ARTISTS) { vm.setHomeFilter(HomeFilter.ARTISTS) }
                 FilterChip("Albums", state.homeFilter == HomeFilter.ALBUMS) { vm.setHomeFilter(HomeFilter.ALBUMS) }
-                FilterChip("Genre (MP3)", state.homeFilter == HomeFilter.GENRE) { vm.setHomeFilter(HomeFilter.GENRE) }
+                FilterChip("MP3", state.homeFilter == HomeFilter.GENRE) { vm.setHomeFilter(HomeFilter.GENRE) }
                 FilterChip("Liked", state.homeFilter == HomeFilter.LIKED) { vm.setHomeFilter(HomeFilter.LIKED) }
+                FilterChip("Downloads", state.homeFilter == HomeFilter.DOWNLOADED) { vm.setHomeFilter(HomeFilter.DOWNLOADED) }
             }
             Spacer(Modifier.height(20.dp))
             SectionTitle("OFFLINE TRACK MATRIX")
@@ -299,7 +301,7 @@ fun HomeScreen(state: UiState, vm: MainViewModel) {
                 Spacer(Modifier.height(6.dp))
             }
             itemsIndexed(state.playlists, key = { _, pl -> pl.id }) { index, pl ->
-                Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().clickable { vm.openPlaylistDetail(pl.id) }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(pl.name, color = Aurora.Text, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                     Spacer(Modifier.weight(1f))
                     Text("${pl.trackIds.size} tracks", color = Aurora.Muted, fontSize = 11.sp)

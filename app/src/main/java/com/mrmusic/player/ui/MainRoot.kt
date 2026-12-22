@@ -34,6 +34,7 @@ import com.mrmusic.player.ui.components.BottomNav
 import com.mrmusic.player.ui.components.MiniPlayer
 import com.mrmusic.player.ui.components.PlacementDialog
 import com.mrmusic.player.ui.components.OnlineTrackMenuSheet
+import com.mrmusic.player.ui.components.PlaylistDetailDialog
 import com.mrmusic.player.ui.components.TrackMenuSheet
 import com.mrmusic.player.ui.components.UpdateDialog
 import com.mrmusic.player.ui.screens.ArchiveMatrixScreen
@@ -113,6 +114,7 @@ fun MainRoot(vm: MainViewModel, onPickZip: () -> Unit, onScanDevice: () -> Unit)
             if (state.update.available) UpdateDialog(state, vm)
             TrackMenuSheet(state, vm)
             OnlineTrackMenuSheet(state, vm)
+            PlaylistDetailDialog(state, vm)
 
             state.snackbar?.let { message ->
                 Box(

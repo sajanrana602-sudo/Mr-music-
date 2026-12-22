@@ -172,6 +172,39 @@ fun OnlineTrackMenuSheet(state: UiState, vm: MainViewModel) {
 }
 
 @Composable
+fun PlaylistDetailDialog(state: UiState, vm: MainViewModel) {
+    val pl = state.playlists.firstOrNull { it.id == state.playlistDetailId } ?: return
+    val tracks = pl.trackIds.mapNotNull { id -> state.tracks.firstOrNull { it.id == id } }
+    AlertDialog(
+        onDismissRequest = { vm.closePlaylistDetail() },
+        title = { Text(pl.name, color = Aurora.Text) },
+        text = {
+            Column {
+                Text("${tracks.size} tracks", color = Aurora.Muted, fontSize = 12.sp)
+                Spacer(Modifier.height(10.dp))
+                tracks.take(20).forEach { t ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(t.displayTitle, color = Aurora.Text, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                        Text("Remove", color = Aurora.Amber, fontSize = 10.sp, modifier = Modifier.clickable { vm.removeTrackFromPlaylist(pl.id, t.id) }.padding(start = 8.dp))
+                    }
+                }
+                if (tracks.isEmpty()) Text("No tracks in this playlist", color = Aurora.Muted, fontSize = 12.sp)
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { vm.playPlaylist(pl.id); vm.closePlaylistDetail() }) { Text("Play all") }
+        },
+        dismissButton = {
+            Row {
+                TextButton(onClick = { vm.deletePlaylist(pl.id) }) { Text("Delete") }
+                TextButton(onClick = { vm.closePlaylistDetail() }) { Text("Close") }
+            }
+        },
+        containerColor = Aurora.Surface
+    )
+}
+
+@Composable
 private fun MenuAction(icon: String, label: String, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().clickable { onClick() }.padding(vertical = 12.dp),

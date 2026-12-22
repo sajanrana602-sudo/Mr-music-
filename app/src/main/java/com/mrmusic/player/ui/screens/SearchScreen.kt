@@ -59,10 +59,10 @@ fun SearchScreen(state: UiState, vm: MainViewModel) {
         }
     }
     val shown = when (state.searchFilter) {
-        SearchFilter.ALL -> results
-        SearchFilter.TRACKS -> results
-        SearchFilter.FORMAT -> results.filter { it.codec == "MP3" }
-        else -> results
+        SearchFilter.ALL, SearchFilter.TRACKS -> results
+        SearchFilter.ARTISTS -> results.distinctBy { it.artist.lowercase() }
+        SearchFilter.ALBUMS -> results.distinctBy { it.album.lowercase() }
+        SearchFilter.FORMAT -> results.filter { it.codec.equals("MP3", true) }
     }
     val artistMatch = remember(query, state.tracks) {
         if (query.isBlank()) null else state.tracks
@@ -152,7 +152,20 @@ fun SearchScreen(state: UiState, vm: MainViewModel) {
             }
         }
         itemsIndexed(shown.take(80), key = { _, track -> track.id }) { index, track ->
-            TrackRow(track, modifier = Modifier.enterFromBottom(index).animateItem(), showIndex = false, isCurrent = state.currentTrack?.id == track.id, onPlay = { vm.play(track) }, onMore = { vm.openTrackMenu(track) })
+            TrackRow(
+                track,
+                modifier = Modifier.enterFromBottom(index).animateItem(),
+                showIndex = false,
+                isCurrent = state.currentTrack?.id == track.id,
+                onPlay = {
+                    when (state.searchFilter) {
+                        com.mrmusic.player.core.model.SearchFilter.ARTISTS -> vm.play(track, state.tracks.filter { it.artist.equals(track.artist, true) })
+                        com.mrmusic.player.core.model.SearchFilter.ALBUMS -> vm.play(track, state.tracks.filter { it.album.equals(track.album, true) })
+                        else -> vm.play(track)
+                    }
+                },
+                onMore = { vm.openTrackMenu(track) }
+            )
         }
         item {
             Spacer(Modifier.height(18.dp))
