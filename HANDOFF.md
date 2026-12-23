@@ -282,7 +282,7 @@ All tags exist on GitHub `sajanrana602-sudo/Mr-music-` with asset `app-debug.apk
 | v1.0.28 | 4758ee5 | Lyrics fetch, stream URL cache, queue up/down controls |
 | v1.0.29 | 3b2ed20 | Downloads screen, Playlists screen, share/artist menu actions |
 | v1.0.30 | e30f4a1 | Hardened APK download fallback |
-| v1.0.31 | 242df74 | Full HANDOFF/restore guide, README refresh, last internal legacy ZIP filename renamed (current latest) |
+| v1.0.31 | main tip | Full HANDOFF/restore guide, README refresh, last internal legacy ZIP filename renamed (current latest) |
 
 Commit history is complete in Git (`git log --oneline`, 38 commits) — this file is the narrative layer on top of it.
 
