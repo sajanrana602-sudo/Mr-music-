@@ -6,7 +6,7 @@
 > **Owner / GitHub user:** `sajanrana602-sudo`
 > **Firebase project:** `mr-music-ai` (`app/google-services.json` is committed, package `com.mrmusic.player`)
 > **Current version:** `versionCode = 31`, `versionName = "1.0.31"`, latest release tag `v1.0.31`
-> **Current HEAD:** `242df74` on `main` (39 commits, all pushed; working tree clean as of 2026-12-23)
+> **Current HEAD:** tip of `main` (39 commits, all pushed; check `git rev-parse --short HEAD`; working tree clean as of 2026-12-23)
 > **License:** GPL-3.0 (links NewPipeExtractor v0.27.2 — any distributed build must stay GPL-3.0 and publish source)
 
 ---
