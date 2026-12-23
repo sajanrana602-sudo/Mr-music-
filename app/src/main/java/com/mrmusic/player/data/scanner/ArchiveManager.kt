@@ -15,12 +15,15 @@ import java.util.zip.ZipFile
 data class IndexResult(val tracks: List<Track>, val skipped: Int, val audioEntries: Int)
 
 class ArchiveManager(private val context: Context) {
-    val localZip: File get() = File(context.filesDir, "archive/bundle.zip")
+    val localZip: File get() = File(context.filesDir, "archive/library.zip")
+    private val legacyZip: File get() = File(context.filesDir, "archive/bundle.zip")
     private val thumbsDir: File get() = File(context.filesDir, "thumbs")
 
     init {
         localZip.parentFile?.mkdirs()
         thumbsDir.mkdirs()
+        // One-time migration for old installs that had a picked ZIP stored under the legacy filename.
+        if (!localZip.exists() && legacyZip.exists()) legacyZip.renameTo(localZip)
     }
 
     // Bundled ZIP asset removed by design.
